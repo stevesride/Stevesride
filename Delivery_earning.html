@@ -270,7 +270,8 @@
       margin-right: 4px;
     }
 
-    input[type="number"] {
+    input[type="number"],
+    input[type="text"] {
       width: 100%;
       background: transparent;
       border: none;
@@ -285,6 +286,24 @@
     input::placeholder {
       color: #64748b;
       font-weight: 500;
+    }
+
+    .auto-log-status {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.76rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .auto-log-status.show {
+      display: flex;
     }
 
     .preset-row {
@@ -574,13 +593,16 @@
         <div class="input-group">
           <span class="input-prefix">$</span>
           <input
-            type="number"
+            type="text"
             id="amountInput"
-            placeholder="Trip amount (auto-deducts 1 trip)"
+            placeholder="Trip amount (auto-logs in 8s)"
             inputmode="decimal"
-            step="0.01"
-            min="0"
+            autocomplete="off"
           />
+        </div>
+        <div class="auto-log-status" id="autoLogStatus">
+          <span id="autoLogText">Auto-logging in 8s...</span>
+          <button class="btn-sm danger" id="cancelAutoLogBtn" type="button" style="padding:3px 8px;font-size:0.72rem;">Cancel</button>
         </div>
         <div class="preset-row">
           <button class="preset-btn" type="button" data-amount="5">+$5</button>
@@ -692,7 +714,14 @@
       const STORAGE_KEY = "delivery_shift_tracker_v2";
       let lastLogTimestamp = 0;
       let toastTimer = null;
-      let tickInterval = null;
+      let autoLogTimeout = null;
+      let autoLogCountdownInterval = null;
+      let autoLogSecondsLeft = 0;
+      let pendingAutoAmount = "";
+
+      function sanitizeDecimal(raw) {
+        return String(raw || "").replace(/[^0-9.]/g, "");
+      }
 
       function getLocalDateKey(d = new Date()) {
         const y = d.getFullYear();
@@ -704,7 +733,7 @@
       function getWeekKey(d = new Date()) {
         const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
         const day = copy.getDay();
-        const diff = day === 0 ? -6 : 1 - day; // Monday start
+        const diff = day === 0 ? -6 : 1 - day;
         copy.setDate(copy.getDate() + diff);
         return getLocalDateKey(copy);
       }
@@ -721,7 +750,7 @@
           endTime: null,
           startMileage: "",
           endMileage: "",
-          entries: [], // { id, type: 'trip'|'bonus', amount, time }
+          entries: [],
           isClosed: false,
           closedHistoryId: null,
           weeklySaved: 0,
@@ -784,7 +813,6 @@
       }
 
       function getWeeklyTotal() {
-        // Avoid double-counting today if already closed into history
         const today = getTodayEarnings();
         if (state.isClosed && state.closedHistoryId) {
           const histEntry = state.history.find((h) => h.id === state.closedHistoryId);
@@ -801,6 +829,54 @@
         el.classList.add("show");
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+      }
+
+      function cancelAutoLog() {
+        if (autoLogTimeout) {
+          clearTimeout(autoLogTimeout);
+          autoLogTimeout = null;
+        }
+        if (autoLogCountdownInterval) {
+          clearInterval(autoLogCountdownInterval);
+          autoLogCountdownInterval = null;
+        }
+        autoLogSecondsLeft = 0;
+        pendingAutoAmount = "";
+        const statusEl = document.getElementById("autoLogStatus");
+        if (statusEl) statusEl.classList.remove("show");
+      }
+
+      function scheduleAutoLog(rawVal) {
+        cancelAutoLog();
+        const cleaned = sanitizeDecimal(rawVal);
+        const parsed = parseFloat(cleaned);
+        if (isNaN(parsed) || parsed <= 0) return;
+
+        pendingAutoAmount = cleaned;
+        autoLogSecondsLeft = 8;
+
+        const statusEl = document.getElementById("autoLogStatus");
+        const textEl = document.getElementById("autoLogText");
+        textEl.textContent = `Auto-logging ${money(parsed)} in ${autoLogSecondsLeft}s...`;
+        statusEl.classList.add("show");
+
+        autoLogCountdownInterval = setInterval(() => {
+          autoLogSecondsLeft -= 1;
+          if (autoLogSecondsLeft > 0) {
+            textEl.textContent = `Auto-logging ${money(parsed)} in ${autoLogSecondsLeft}s...`;
+          } else {
+            clearInterval(autoLogCountdownInterval);
+            autoLogCountdownInterval = null;
+          }
+        }, 1000);
+
+        autoLogTimeout = setTimeout(() => {
+          const valToLog = pendingAutoAmount || document.getElementById("amountInput").value;
+          cancelAutoLog();
+          if (sanitizeDecimal(valToLog) !== "") {
+            logTrip(valToLog);
+          }
+        }, 8000);
       }
 
       function archiveCurrentShift(labelDate) {
@@ -889,6 +965,7 @@
       }
 
       function logTrip(rawAmount) {
+        cancelAutoLog();
         const now = Date.now();
         if (now - lastLogTimestamp < 600) return;
         lastLogTimestamp = now;
@@ -896,7 +973,7 @@
         const amountInput = document.getElementById("amountInput");
         amountInput.value = "";
 
-        const parsed = parseFloat(rawAmount);
+        const parsed = parseFloat(sanitizeDecimal(rawAmount));
         const amount = !isNaN(parsed) && parsed >= 0 ? parsed : 0;
 
         if (state.isClosed) {
@@ -1010,14 +1087,12 @@
           year: "numeric"
         });
 
-        // Timer
         const timerEl = document.getElementById("timerDisplay");
         timerEl.textContent = formatDuration(getElapsedMs());
         timerEl.className = "timer-pill";
         if (state.startTime && !state.endTime) timerEl.classList.add("running");
         if (state.endTime) timerEl.classList.add("stopped");
 
-        // Closed banner
         const banner = document.getElementById("closedBanner");
         if (state.isClosed) {
           banner.classList.add("show");
@@ -1027,7 +1102,6 @@
           banner.classList.remove("show");
         }
 
-        // Goals
         const dailyEarnings = getTodayEarnings();
         const weeklyEarnings = getWeeklyTotal();
         const dailyGoal = Math.max(1, Number(state.dailyGoal) || 120);
@@ -1051,13 +1125,11 @@
         document.getElementById("weeklyRemainText").textContent =
           weeklyEarnings >= weeklyGoal ? "Goal met!" : money(weeklyGoal - weeklyEarnings) + " left";
 
-        // Counters
         const tripsDone = getTripsDone();
         document.getElementById("tripsLeftVal").textContent = state.tripsLeft;
         document.getElementById("tripsDoneVal").textContent = tripsDone;
         document.getElementById("tripGoalVal").textContent = state.tripGoal;
 
-        // Mileage
         const startEl = document.getElementById("startMileageInput");
         const endEl = document.getElementById("endMileageInput");
         if (document.activeElement !== startEl) startEl.value = state.startMileage;
@@ -1075,7 +1147,6 @@
         document.getElementById("avgMinVal").textContent = (tripsDone > 0 ? (mins / tripsDone).toFixed(1) : "0.0") + " min";
         document.getElementById("miPerTripVal").textContent = (tripsDone > 0 ? (miles / tripsDone).toFixed(1) : "0.0") + " mi";
 
-        // Payout log
         const logList = document.getElementById("payoutLogList");
         document.getElementById("logCountLabel").textContent = `${state.entries.length} entries`;
         if (state.entries.length === 0) {
@@ -1099,7 +1170,6 @@
             .join("");
         }
 
-        // History
         const histList = document.getElementById("historyList");
         if (state.history.length === 0) {
           histList.innerHTML = `<div class="empty">No saved shifts yet.</div>`;
@@ -1138,17 +1208,30 @@
       const amountInput = document.getElementById("amountInput");
       const completeBtn = document.getElementById("completeBtn");
 
-      amountInput.addEventListener("keydown", function (e) {
+      function handleAmountChange() {
+        const cleaned = sanitizeDecimal(amountInput.value);
+        if (cleaned === "") {
+          cancelAutoLog();
+        } else {
+          scheduleAutoLog(cleaned);
+        }
+      }
+
+      amountInput.addEventListener("input", handleAmountChange);
+      amountInput.addEventListener("keyup", function (e) {
         if (e.key === "Enter") {
           e.preventDefault();
+          cancelAutoLog();
           logTrip(amountInput.value);
+          return;
         }
+        handleAmountChange();
       });
 
-      amountInput.addEventListener("change", function () {
-        if (amountInput.value.trim() !== "") {
-          logTrip(amountInput.value);
-        }
+      document.getElementById("cancelAutoLogBtn").addEventListener("click", function () {
+        cancelAutoLog();
+        amountInput.value = "";
+        showToast("Auto-log canceled");
       });
 
       completeBtn.addEventListener("mousedown", function (e) {
@@ -1156,11 +1239,13 @@
       });
 
       completeBtn.addEventListener("click", function () {
+        cancelAutoLog();
         logTrip(amountInput.value);
       });
 
       document.querySelectorAll(".preset-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
+          cancelAutoLog();
           logTrip(btn.getAttribute("data-amount"));
         });
       });
@@ -1253,6 +1338,7 @@
 
       document.getElementById("resetShiftBtn").addEventListener("click", () => {
         if (!confirm("Reset today's trips, timer, mileage, and log?")) return;
+        cancelAutoLog();
         state.tripsLeft = state.tripGoal;
         state.startTime = null;
         state.endTime = null;
@@ -1315,7 +1401,7 @@
       // Init
       checkAutoResets();
       render();
-      tickInterval = setInterval(() => {
+      setInterval(() => {
         if (state.startTime && !state.endTime) {
           document.getElementById("timerDisplay").textContent = formatDuration(getElapsedMs());
         }
