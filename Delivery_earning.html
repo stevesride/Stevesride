@@ -193,7 +193,7 @@
     .badge.favor { background: var(--favor); }
     .badge.spark { background: var(--spark); }
     .log-list {
-      max-height: 180px;
+      max-height: 220px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -208,6 +208,35 @@
       border: 1px solid var(--border);
       border-radius: 6px;
       font-size: 12.5px;
+    }
+    .history-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+    }
+    .history-trips {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .history-trip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text);
     }
     .section-title {
       font-weight: 700;
@@ -487,7 +516,8 @@
       trips,
       total: +total.toFixed(2),
       miles,
-      byPlatform
+      byPlatform,
+      savedTrips: state.dailyTrips.map(t => ({ ...t }))
     });
 
     state.dailyTrips = [];
@@ -567,9 +597,21 @@
       `).join('');
 
     document.getElementById('historyList').innerHTML = state.history.map(h => `
-      <div class="log-item">
-        <div><strong>${h.date}</strong> · ${h.trips} trips · ${h.miles} mi</div>
-        <strong>$${h.total.toFixed(2)}</strong>
+      <div class="history-card">
+        <div class="history-header">
+          <div><strong>${h.date}</strong> · ${h.trips} trips · ${h.miles} mi</div>
+          <strong>$${h.total.toFixed(2)}</strong>
+        </div>
+        ${h.savedTrips && h.savedTrips.length ? `
+          <div class="history-trips">
+            ${h.savedTrips.map(t => `
+              <div class="history-trip-row">
+                <div><span class="badge ${platformClass(t.platform)}">${t.platform}</span> ${t.type} · ${t.time}</div>
+                <strong>$${t.amount.toFixed(2)}</strong>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
       </div>
     `).join('') || '<span style="color:#64748b;font-size:12px;">No closed-out days yet.</span>';
 
