@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Delivery Shift Tracker</title>
   <style>
-    /* Design tokens and color-coded platform palette */
     :root {
       --bg: #f4f6f8;
       --card: #ffffff;
@@ -20,88 +18,34 @@
       --favor: #0d9488;
       --spark: #0071ce;
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 12px;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 13.5px;
-      line-height: 1.4;
     }
-
-    /* Centered mobile-first container */
     .app {
       max-width: 480px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      padding-bottom: 24px;
     }
-
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-
     .row {
       display: flex;
       gap: 8px;
       align-items: center;
     }
-
-    .section-title {
-      font-weight: 700;
-      font-size: 13px;
-      margin-bottom: 8px;
-      color: var(--text);
-    }
-
-    /* Inline toast banner (replaces alert()) */
-    #toastBanner {
-      display: none;
-      position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 1000;
-      width: 92%;
-      max-width: 440px;
-      background: #1a1d21;
-      color: #ffffff;
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    #toastBanner.show {
-      display: flex;
-    }
-    #toastClose {
-      background: transparent;
-      border: none;
-      color: #cbd5e1;
-      font-size: 18px;
-      line-height: 1;
-      cursor: pointer;
-      padding: 0 4px;
-    }
-
-    /* Goals Card */
     .goals-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -111,241 +55,125 @@
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 8px;
     }
-    .goal-label {
-      font-size: 11px;
-      color: var(--muted);
+    .goal-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .goal-val { font-size: 18px; font-weight: 700; margin: 2px 0 4px; }
+    .bar-bg { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s; }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    input[type="number"] {
+      flex: 1;
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+    #tripAmount {
+      font-size: 18px;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
     }
-    .goal-val {
-      font-size: 19px;
-      font-weight: 800;
-      margin: 2px 0 6px;
-      font-variant-numeric: tabular-nums;
+    .voice-btn {
+      padding: 0 14px;
+      font-size: 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
     }
-    .bar-bg {
-      height: 7px;
-      background: #e2e8f0;
+    .voice-btn.listening {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    #voiceStatus {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .chip {
+      padding: 6px 10px;
       border-radius: 99px;
-      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .bar-fill {
-      height: 100%;
+    .chip.active.dd { background: var(--dd); color: #fff; border-color: var(--dd); }
+    .chip.active.uber { background: var(--uber); color: #fff; border-color: var(--uber); }
+    .chip.active.favor { background: var(--favor); color: #fff; border-color: var(--favor); }
+    .chip.active.spark { background: var(--spark); color: #fff; border-color: var(--spark); }
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .btn {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-primary {
       background: var(--accent);
-      width: 0%;
-      border-radius: 99px;
-      transition: width 0.25s ease;
+      color: #fff;
+      border-color: var(--accent);
     }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .auto-banner {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      font-size: 12.5px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .auto-banner.show { display: flex; }
     .stats-strip {
       display: flex;
       justify-content: space-between;
       font-size: 12px;
       font-weight: 600;
       color: var(--muted);
-      margin-top: 10px;
+      margin-top: 8px;
       padding-top: 8px;
       border-top: 1px solid var(--border);
-      font-variant-numeric: tabular-nums;
     }
-
-    /* Inputs & Voice Buttons */
-    .input-row {
-      display: flex;
-      gap: 8px;
-      align-items: stretch;
-    }
-    input[type="number"],
-    textarea {
-      flex: 1;
-      width: 100%;
-      font-family: inherit;
-      font-size: 14px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #ffffff;
-      color: var(--text);
-      outline: none;
-    }
-    input[type="number"]:focus,
-    textarea:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
-    }
-    #tripAmount {
-      font-size: 20px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-    textarea {
-      resize: vertical;
-      min-height: 48px;
-    }
-
-    .voice-btn {
-      padding: 0 15px;
-      min-width: 50px;
-      font-size: 20px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #f8fafc;
-      color: var(--text);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.1s ease, background 0.15s ease;
-    }
-    .voice-btn:active {
-      transform: scale(0.95);
-    }
-    .voice-btn.listening {
-      background: var(--danger);
-      color: #ffffff;
-      border-color: var(--danger);
-      animation: pulse 1s infinite ease-in-out;
-    }
-    @keyframes pulse {
-      0%, 100% {
-        opacity: 1;
-        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
-      }
-      50% {
-        opacity: 0.72;
-        box-shadow: 0 0 0 8px rgba(220, 38, 38, 0);
-      }
-    }
-
-    #voiceStatus {
-      font-size: 12px;
-      color: var(--muted);
-      min-height: 18px;
-      margin-top: 6px;
-      word-break: break-word;
-    }
-
-    /* Platform Chips */
-    .chips {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .chip {
-      padding: 7px 12px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .chip.active.dd {
-      background: var(--dd);
-      color: #ffffff;
-      border-color: var(--dd);
-    }
-    .chip.active.uber {
-      background: var(--uber);
-      color: #ffffff;
-      border-color: var(--uber);
-    }
-    .chip.active.favor {
-      background: var(--favor);
-      color: #ffffff;
-      border-color: var(--favor);
-    }
-    .chip.active.spark {
-      background: var(--spark);
-      color: #ffffff;
-      border-color: var(--spark);
-    }
-
-    /* Presets & Action Buttons */
-    .presets {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-top: 10px;
-    }
-    .btn {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      transition: background 0.12s ease;
-    }
-    .btn:active {
-      background: #e2e8f0;
-    }
-    .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--accent);
-    }
-    .btn-primary:active {
-      background: #115e59;
-    }
-    .btn-danger {
-      background: var(--danger);
-      color: #ffffff;
-      border-color: var(--danger);
-    }
-    .btn-danger:active {
-      background: #b91c1c;
-    }
-    .btn-sm {
-      padding: 7px 10px;
-      font-size: 12px;
-    }
-
-    /* 8-Second Auto-Log Banner */
-    .auto-banner {
-      display: none;
-      margin-top: 10px;
-      padding: 10px;
-      background: #fef3c7;
-      border: 1px solid #f59e0b;
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #78350f;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .auto-banner.show {
-      display: flex;
-    }
-    .auto-banner-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    /* Inline Bonus Entry Row (replaces prompt()) */
-    #bonusRow {
-      display: none;
-      margin-top: 8px;
-      padding: 8px;
-      background: #f0fdfa;
-      border: 1px solid #99f6e4;
-      border-radius: 8px;
-    }
-    #bonusRow.show {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    /* Platform Breakdown & Logs */
     .breakdown {
       display: flex;
       gap: 6px;
@@ -354,20 +182,18 @@
       margin-bottom: 8px;
     }
     .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 5px;
-      color: #ffffff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #fff;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
     }
     .badge.dd { background: var(--dd); }
     .badge.uber { background: var(--uber); }
     .badge.favor { background: var(--favor); }
     .badge.spark { background: var(--spark); }
-
     .log-list {
-      max-height: 220px;
+      max-height: 180px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -376,722 +202,500 @@
     .log-item {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      padding: 8px 10px;
+      align-items: center;
+      padding: 6px 8px;
       background: #f8fafc;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 6px;
       font-size: 12.5px;
     }
-    .log-meta {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .empty-msg {
-      color: var(--muted);
-      font-size: 12px;
-      text-align: center;
-      padding: 8px 0;
+    .section-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 6px;
     }
   </style>
 </head>
 <body>
-  <!-- Inline Notification Banner (no alert/confirm) -->
-  <div id="toastBanner" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button type="button" id="toastClose" onclick="hideToast()" aria-label="Dismiss">&times;</button>
+<div class="app">
+  <!-- Goals Card -->
+  <div class="card">
+    <div class="goals-grid">
+      <div class="goal-box">
+        <div class="goal-label">Daily Goal ($120)</div>
+        <div class="goal-val" id="dailyTotal">$0.00</div>
+        <div class="bar-bg"><div class="bar-fill" id="dailyBar"></div></div>
+      </div>
+      <div class="goal-box">
+        <div class="goal-label">Weekly Goal ($600)</div>
+        <div class="goal-val" id="weeklyTotal">$0.00</div>
+        <div class="bar-bg"><div class="bar-fill" id="weeklyBar"></div></div>
+      </div>
+    </div>
+    <div class="stats-strip">
+      <span id="tripsLeft">Trips left: 20</span>
+      <span id="shiftTimer">Timer: 00:00:00</span>
+    </div>
   </div>
 
-  <div class="app">
-    <!-- 1. Goals Card -->
-    <div class="card">
-      <div class="goals-grid">
-        <div class="goal-box">
-          <div class="goal-label">Daily Goal ($120)</div>
-          <div class="goal-val" id="dailyTotal">$0.00</div>
-          <div class="bar-bg"><div class="bar-fill" id="dailyBar"></div></div>
-        </div>
-        <div class="goal-box">
-          <div class="goal-label">Weekly Goal ($600)</div>
-          <div class="goal-val" id="weeklyTotal">$0.00</div>
-          <div class="bar-bg"><div class="bar-fill" id="weeklyBar"></div></div>
-        </div>
-      </div>
-      <div class="stats-strip">
-        <span id="tripsLeft">Trips left: 20</span>
-        <span id="shiftTimer">Timer: 00:00:00</span>
-      </div>
+  <!-- Trip Entry Card -->
+  <div class="card">
+    <div class="section-title">Trip Amount &amp; Voice Entry</div>
+    <div class="input-row">
+      <input type="number" id="tripAmount" placeholder="Trip $" step="0.01" inputmode="decimal">
+      <button type="button" class="voice-btn" id="micAmount" onclick="toggleVoiceEntry()" aria-label="Voice entry for trip amount">🎤</button>
     </div>
 
-    <!-- 2. Trip Amount & Voice Entry Card -->
-    <div class="card">
-      <div class="section-title">Trip Amount &amp; Voice Entry</div>
-      <div class="input-row">
-        <input
-          type="number"
-          id="tripAmount"
-          placeholder="0.00"
-          step="0.01"
-          min="0"
-          inputmode="decimal"
-          aria-label="Trip amount in dollars"
-        >
-        <button
-          type="button"
-          class="voice-btn"
-          id="micAmount"
-          data-target="tripAmount"
-          onclick="toggleVoiceEntry('tripAmount', 'amount')"
-          aria-label="Voice entry for trip amount"
-          title="Speak trip amount and platform"
-        >🎤</button>
-      </div>
-
-      <!-- Color-coded platform chips -->
-      <div class="chips" id="platformChips">
-        <button type="button" class="chip active dd" data-platform="DoorDash" onclick="selectPlatform('DoorDash')">DoorDash</button>
-        <button type="button" class="chip uber" data-platform="Uber" onclick="selectPlatform('Uber')">Uber</button>
-        <button type="button" class="chip favor" data-platform="Favor" onclick="selectPlatform('Favor')">Favor</button>
-        <button type="button" class="chip spark" data-platform="Spark" onclick="selectPlatform('Spark')">Spark</button>
-      </div>
-
-      <!-- Preset quick-fill buttons -->
-      <div class="presets">
-        <button type="button" class="btn" onclick="applyPreset(5)">$5</button>
-        <button type="button" class="btn" onclick="applyPreset(7)">$7</button>
-        <button type="button" class="btn" onclick="applyPreset(10)">$10</button>
-        <button type="button" class="btn" onclick="applyPreset(15)">$15</button>
-      </div>
-
-      <!-- 8-second auto-log countdown banner -->
-      <div class="auto-banner" id="autoBanner">
-        <span id="autoText">Auto-logging $0.00 (DoorDash) in 8s...</span>
-        <div class="auto-banner-actions">
-          <button type="button" class="btn btn-primary btn-sm" onclick="commitTrip(false)">Log Now</button>
-          <button type="button" class="btn btn-danger btn-sm" onclick="cancelAutoLog()">Cancel</button>
-        </div>
-      </div>
-
-      <!-- Primary actions -->
-      <div class="row" style="margin-top: 10px;">
-        <button type="button" class="btn btn-primary" style="flex: 1.4;" onclick="commitTrip(false)">Log Trip</button>
-        <button type="button" class="btn" style="flex: 1;" onclick="handleBonusClick()">+ Bonus</button>
-        <button type="button" class="btn" style="flex: 0.8;" onclick="undoLast()">Undo</button>
-      </div>
-
-      <!-- Inline bonus tip input (shown if + Bonus is tapped with empty #tripAmount) -->
-      <div id="bonusRow">
-        <input
-          type="number"
-          id="bonusInput"
-          placeholder="Bonus tip $"
-          step="0.01"
-          min="0"
-          inputmode="decimal"
-        >
-        <button type="button" class="btn btn-primary btn-sm" onclick="submitInlineBonus()">Add</button>
-        <button type="button" class="btn btn-sm" onclick="hideBonusRow()">Cancel</button>
-      </div>
-
-      <!-- Visible inline voice status line -->
-      <div id="voiceStatus">Tap mic to speak (e.g., "12.50 DoorDash" or "Spark 18")</div>
+    <div class="chips" id="platformChips">
+      <button type="button" class="chip active dd" data-platform="DoorDash" onclick="selectPlatform('DoorDash')">DoorDash</button>
+      <button type="button" class="chip uber" data-platform="Uber" onclick="selectPlatform('Uber')">Uber</button>
+      <button type="button" class="chip favor" data-platform="Favor" onclick="selectPlatform('Favor')">Favor</button>
+      <button type="button" class="chip spark" data-platform="Spark" onclick="selectPlatform('Spark')">Spark</button>
     </div>
 
-    <!-- 3. Today's Payout Log Card -->
-    <div class="card">
-      <div class="section-title">Today's Payout Log</div>
-      <div class="breakdown" id="platformBreakdown"></div>
-      <div class="log-list" id="payoutLog"></div>
+    <div class="presets">
+      <button type="button" class="btn" onclick="applyPreset(5)">$5</button>
+      <button type="button" class="btn" onclick="applyPreset(7)">$7</button>
+      <button type="button" class="btn" onclick="applyPreset(10)">$10</button>
+      <button type="button" class="btn" onclick="applyPreset(15)">$15</button>
     </div>
 
-    <!-- 4. Day Close-Out & Mileage Card -->
-    <div class="card">
-      <div class="section-title">Day Close-Out &amp; Mileage</div>
+    <div class="auto-banner" id="autoBanner">
+      <span id="autoText">Auto-logging in 8s...</span>
       <div class="row">
-        <input type="number" id="startMiles" placeholder="Start mi" step="0.1" min="0" inputmode="decimal">
-        <input type="number" id="endMiles" placeholder="End mi" step="0.1" min="0" inputmode="decimal">
-      </div>
-      <div class="row" style="margin-top: 8px;">
-        <button type="button" class="btn btn-primary" style="flex: 1.3;" onclick="closeOutDay()">Close Out Day</button>
-        <button type="button" class="btn" style="flex: 1;" onclick="exportCSV()">Export CSV</button>
+        <button type="button" class="btn btn-primary" onclick="commitTrip()">Log Now</button>
+        <button type="button" class="btn btn-danger" onclick="cancelAutoLog()">Cancel</button>
       </div>
     </div>
 
-    <!-- 5. Saved Shift History Card -->
-    <div class="card">
-      <div class="section-title">Saved Shift History</div>
-      <div class="log-list" id="historyList"></div>
+    <div class="row" style="margin-top:8px;">
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="commitTrip()">Log Trip</button>
+      <button type="button" class="btn" onclick="addBonus()">+ Bonus</button>
+      <button type="button" class="btn" onclick="undoLast()">Undo</button>
+    </div>
+
+    <div id="voiceStatus">Tap mic to speak (e.g., "12.50 DoorDash", "Uber 18", or "Spark 14.25")</div>
+  </div>
+
+  <!-- Today's Payout Log -->
+  <div class="card">
+    <div class="section-title">Today's Payout Log</div>
+    <div class="breakdown" id="platformBreakdown"></div>
+    <div class="log-list" id="payoutLog"></div>
+  </div>
+
+  <!-- Mileage Close-out -->
+  <div class="card">
+    <div class="section-title">Day Close-Out &amp; Mileage</div>
+    <div class="row">
+      <input type="number" id="startMiles" placeholder="Start mi" step="0.1" inputmode="decimal">
+      <input type="number" id="endMiles" placeholder="End mi" step="0.1" inputmode="decimal">
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="closeOutDay()">Close Out Day</button>
+      <button type="button" class="btn" onclick="exportCSV()">Export CSV</button>
     </div>
   </div>
 
-  <script>
-    // =========================================================================
-    // CONSTANTS & STATE (localStorage key: deliveryTrackerState_v2)
-    // =========================================================================
-    const STORAGE_KEY = 'deliveryTrackerState_v2';
-    const DAILY_GOAL = 120;
-    const WEEKLY_GOAL = 600;
-    const MAX_TRIPS = 20;
-    const DOUBLE_LOG_GUARD_MS = 600;
+  <!-- History -->
+  <div class="card">
+    <div class="section-title">Saved Shift History</div>
+    <div class="log-list" id="historyList"></div>
+  </div>
+</div>
 
-    let state = loadState();
-    let selectedPlatform = 'DoorDash';
-    let autoTimer = null;
-    let autoCountdown = 8;
-    let timerInterval = null;
-    let toastTimeout = null;
-    let lastLogTimestamp = 0;
+<script>
+  const STORAGE_KEY = 'deliveryTrackerState_v3';
+  const DAILY_GOAL = 120;
+  const WEEKLY_GOAL = 600;
+  const MAX_TRIPS = 20;
 
-    // Local YYYY-MM-DD key
-    function todayKey() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
+  let state = loadState();
+  let selectedPlatform = 'DoorDash';
+  let autoTimer = null;
+  let autoCountdown = 8;
+  let timerInterval = null;
+  let lastLogTimestamp = 0;
 
-    // Local Sunday YYYY-MM-DD key for weekly reset
-    function weekKey() {
-      const d = new Date();
-      const sunday = new Date(d);
-      sunday.setDate(d.getDate() - d.getDay());
-      return `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, '0')}-${String(sunday.getDate()).padStart(2, '0')}`;
-    }
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
 
-    function defaultState() {
-      return {
-        date: todayKey(),
-        week: weekKey(),
-        dailyTrips: [],
-        weeklyTotal: 0,
-        shiftStartMs: null,
-        shiftEndMs: null,
-        startMiles: '',
-        endMiles: '',
-        history: []
-      };
-    }
+  function weekKey() {
+    const d = new Date();
+    const sunday = new Date(d);
+    sunday.setDate(d.getDate() - d.getDay());
+    return `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, '0')}-${String(sunday.getDate()).padStart(2, '0')}`;
+  }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
-        const s = Object.assign(defaultState(), JSON.parse(raw));
-        applyResets(s);
-        return s;
-      } catch (e) {
-        return defaultState();
-      }
-    }
+  function defaultState() {
+    return {
+      date: todayKey(),
+      week: weekKey(),
+      dailyTrips: [],
+      weeklyTotal: 0,
+      shiftStartMs: null,
+      shiftEndMs: null,
+      startMiles: '',
+      endMiles: '',
+      history: []
+    };
+  }
 
-    // Midnight daily reset and Sunday weekly reset
-    function applyResets(targetState) {
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const s = JSON.parse(raw);
       const t = todayKey();
       const w = weekKey();
-      let changed = false;
-
-      if (targetState.date !== t) {
-        targetState.date = t;
-        targetState.dailyTrips = [];
-        targetState.shiftStartMs = null;
-        targetState.shiftEndMs = null;
-        targetState.startMiles = '';
-        targetState.endMiles = '';
-        changed = true;
+      if (s.date !== t) {
+        s.date = t;
+        s.dailyTrips = [];
+        s.shiftStartMs = null;
+        s.shiftEndMs = null;
+        s.startMiles = '';
+        s.endMiles = '';
       }
-      if (targetState.week !== w) {
-        targetState.week = w;
-        targetState.weeklyTotal = 0;
-        changed = true;
+      if (s.week !== w) {
+        s.week = w;
+        s.weeklyTotal = 0;
       }
-      return changed;
+      return s;
+    } catch {
+      return defaultState();
     }
+  }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        showToast('Could not save to localStorage.');
-      }
-    }
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
 
-    // =========================================================================
-    // TOAST NOTIFICATION (No alert/confirm)
-    // =========================================================================
-    function showToast(msg) {
-      const banner = document.getElementById('toastBanner');
-      document.getElementById('toastText').textContent = msg;
-      banner.classList.add('show');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(hideToast, 3000);
-    }
+  function platformClass(p) {
+    if (p === 'DoorDash') return 'dd';
+    if (p === 'Uber') return 'uber';
+    if (p === 'Favor') return 'favor';
+    return 'spark';
+  }
 
-    function hideToast() {
-      document.getElementById('toastBanner').classList.remove('show');
-    }
-
-    // =========================================================================
-    // PLATFORM SELECTION & HELPERS
-    // =========================================================================
-    function platformClass(p) {
-      if (p === 'DoorDash') return 'dd';
-      if (p === 'Uber') return 'uber';
-      if (p === 'Favor') return 'favor';
-      return 'spark';
-    }
-
-    function selectPlatform(p) {
-      selectedPlatform = p;
-      document.querySelectorAll('#platformChips .chip').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.platform === p);
-      });
-      // Update auto-log banner text if timer is already running
-      if (autoTimer) {
-        const val = parseFloat(document.getElementById('tripAmount').value);
-        if (!isNaN(val) && val > 0) {
-          document.getElementById('autoText').textContent =
-            `Auto-logging $${val.toFixed(2)} (${selectedPlatform}) in ${autoCountdown}s...`;
-        }
-      }
-    }
-
-    function applyPreset(amount) {
-      const input = document.getElementById('tripAmount');
-      input.value = amount.toFixed(2);
-      startAutoLog();
-    }
-
-    // =========================================================================
-    // 8-SECOND AUTO-LOG TIMER & LOGGING
-    // =========================================================================
-    function startAutoLog() {
-      const val = parseFloat(document.getElementById('tripAmount').value);
-      if (isNaN(val) || val <= 0) {
-        cancelAutoLog();
-        return;
-      }
-
-      clearInterval(autoTimer);
-      autoCountdown = 8;
-      const banner = document.getElementById('autoBanner');
-      const text = document.getElementById('autoText');
-      banner.classList.add('show');
-      text.textContent = `Auto-logging $${val.toFixed(2)} (${selectedPlatform}) in ${autoCountdown}s...`;
-
-      autoTimer = setInterval(() => {
-        autoCountdown -= 1;
-        if (autoCountdown <= 0) {
-          commitTrip(false);
-        } else {
-          text.textContent = `Auto-logging $${val.toFixed(2)} (${selectedPlatform}) in ${autoCountdown}s...`;
-        }
-      }, 1000);
-    }
-
-    function cancelAutoLog() {
-      clearInterval(autoTimer);
-      autoTimer = null;
-      document.getElementById('autoBanner').classList.remove('show');
-    }
-
-    function commitTrip(isBonus = false, explicitAmount = null) {
-      const now = Date.now();
-      // 600ms double-log guard
-      if (now - lastLogTimestamp < DOUBLE_LOG_GUARD_MS) return;
-
-      if (applyResets(state)) saveState();
-
-      const input = document.getElementById('tripAmount');
-      const val = explicitAmount !== null ? explicitAmount : parseFloat(input.value);
-      if (isNaN(val) || val <= 0) {
-        showToast('Enter a valid amount first.');
-        return;
-      }
-
-      lastLogTimestamp = now;
-      cancelAutoLog();
-
-      if (!state.shiftStartMs) {
-        state.shiftStartMs = now;
-      }
-
-      state.dailyTrips.push({
-        id: now,
-        amount: val,
-        platform: selectedPlatform,
-        type: isBonus ? 'Bonus' : 'Trip',
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      });
-      state.weeklyTotal += val;
-
-      const tripCount = state.dailyTrips.filter(t => t.type === 'Trip').length;
-      if (tripCount >= MAX_TRIPS && !state.shiftEndMs) {
-        state.shiftEndMs = now;
-        showToast(`20 trips completed! Shift timer stopped.`);
-      } else {
-        showToast(`Logged $${val.toFixed(2)} (${selectedPlatform})`);
-      }
-
-      if (explicitAmount === null) {
-        input.value = '';
-      }
-      saveState();
-      render();
-    }
-
-    // Inline bonus handling (never uses prompt()/alert())
-    function handleBonusClick() {
-      const input = document.getElementById('tripAmount');
-      const val = parseFloat(input.value);
-      if (!isNaN(val) && val > 0) {
-        commitTrip(true);
-      } else {
-        const row = document.getElementById('bonusRow');
-        row.classList.add('show');
-        document.getElementById('bonusInput').focus();
-      }
-    }
-
-    function submitInlineBonus() {
-      const bInput = document.getElementById('bonusInput');
-      const val = parseFloat(bInput.value);
-      if (isNaN(val) || val <= 0) {
-        showToast('Enter a valid bonus amount.');
-        return;
-      }
-      bInput.value = '';
-      hideBonusRow();
-      commitTrip(true, val);
-    }
-
-    function hideBonusRow() {
-      document.getElementById('bonusRow').classList.remove('show');
-    }
-
-    function undoLast() {
-      if (!state.dailyTrips.length) {
-        showToast('No entries to undo.');
-        return;
-      }
-      const removed = state.dailyTrips.pop();
-      state.weeklyTotal = Math.max(0, state.weeklyTotal - removed.amount);
-
-      const tripCount = state.dailyTrips.filter(t => t.type === 'Trip').length;
-      if (tripCount < MAX_TRIPS) {
-        state.shiftEndMs = null;
-      }
-      saveState();
-      render();
-      showToast(`Undid $${removed.amount.toFixed(2)} (${removed.platform})`);
-    }
-
-    // =========================================================================
-    // DAY CLOSE-OUT & CSV EXPORT
-    // =========================================================================
-    function closeOutDay() {
-      const startM = parseFloat(document.getElementById('startMiles').value) || 0;
-      const endM = parseFloat(document.getElementById('endMiles').value) || 0;
-      const miles = endM > startM ? +(endM - startM).toFixed(1) : 0;
-      const total = state.dailyTrips.reduce((sum, t) => sum + t.amount, 0);
-      const trips = state.dailyTrips.filter(t => t.type === 'Trip').length;
-
-      if (state.dailyTrips.length === 0) {
-        showToast('Log at least one trip before closing out.');
-        return;
-      }
-
-      const byPlatform = { DoorDash: 0, Uber: 0, Favor: 0, Spark: 0 };
-      state.dailyTrips.forEach(t => {
-        byPlatform[t.platform] = (byPlatform[t.platform] || 0) + t.amount;
-      });
-
-      state.history.unshift({
-        date: state.date,
-        trips,
-        total: +total.toFixed(2),
-        miles,
-        byPlatform
-      });
-
-      // Reset daily state while keeping weekly total and history
-      state.dailyTrips = [];
-      state.shiftStartMs = null;
-      state.shiftEndMs = null;
-      state.startMiles = '';
-      state.endMiles = '';
-
-      document.getElementById('startMiles').value = '';
-      document.getElementById('endMiles').value = '';
-
-      cancelAutoLog();
-      saveState();
-      render();
-      showToast('Day closed out and saved to history.');
-    }
-
-    function exportCSV() {
-      if (!state.history.length) {
-        showToast('No saved shifts to export yet.');
-        return;
-      }
-      const headers = ['Date', 'Trips', 'Total', 'Miles', 'DoorDash', 'Uber', 'Favor', 'Spark'];
-      const rows = state.history.map(h => [
-        h.date,
-        h.trips,
-        h.total.toFixed(2),
-        h.miles,
-        (h.byPlatform?.DoorDash || 0).toFixed(2),
-        (h.byPlatform?.Uber || 0).toFixed(2),
-        (h.byPlatform?.Favor || 0).toFixed(2),
-        (h.byPlatform?.Spark || 0).toFixed(2)
-      ]);
-      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `delivery_history_${todayKey()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('CSV exported.');
-    }
-
-    // =========================================================================
-    // SHIFT TIMER & UI RENDERING
-    // =========================================================================
-    function updateTimer() {
-      if (applyResets(state)) {
-        saveState();
-        render();
-        return;
-      }
-      const el = document.getElementById('shiftTimer');
-      if (!state.shiftStartMs) {
-        el.textContent = 'Timer: 00:00:00';
-        return;
-      }
-      const end = state.shiftEndMs || Date.now();
-      const secs = Math.max(0, Math.floor((end - state.shiftStartMs) / 1000));
-      const h = String(Math.floor(secs / 3600)).padStart(2, '0');
-      const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
-      const s = String(secs % 60).padStart(2, '0');
-      el.textContent = `Timer: ${h}:${m}:${s}`;
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function render() {
-      const dailyTotal = state.dailyTrips.reduce((s, t) => s + t.amount, 0);
-      const tripCount = state.dailyTrips.filter(t => t.type === 'Trip').length;
-      const left = Math.max(0, MAX_TRIPS - tripCount);
-
-      document.getElementById('dailyTotal').textContent = `$${dailyTotal.toFixed(2)}`;
-      document.getElementById('weeklyTotal').textContent = `$${state.weeklyTotal.toFixed(2)}`;
-      document.getElementById('dailyBar').style.width = `${Math.min(100, (dailyTotal / DAILY_GOAL) * 100)}%`;
-      document.getElementById('weeklyBar').style.width = `${Math.min(100, (state.weeklyTotal / WEEKLY_GOAL) * 100)}%`;
-      document.getElementById('tripsLeft').textContent = `Trips left: ${left}`;
-
-      // Live platform breakdown badges
-      const byPlatform = { DoorDash: 0, Uber: 0, Favor: 0, Spark: 0 };
-      state.dailyTrips.forEach(t => {
-        byPlatform[t.platform] = (byPlatform[t.platform] || 0) + t.amount;
-      });
-      const breakdownEl = document.getElementById('platformBreakdown');
-      const activeBadges = Object.entries(byPlatform)
-        .filter(([, amt]) => amt > 0)
-        .map(([p, amt]) => `<span class="badge ${platformClass(p)}">${p}: $${amt.toFixed(2)}</span>`)
-        .join('');
-      breakdownEl.innerHTML = activeBadges || '<span style="color:#64748b;">No payouts logged today.</span>';
-
-      // Today's payout log (reverse chronological)
-      const payoutEl = document.getElementById('payoutLog');
-      payoutEl.innerHTML = state.dailyTrips.length
-        ? [...state.dailyTrips].reverse().map(t => `
-            <div class="log-item">
-              <div>
-                <span class="badge ${platformClass(t.platform)}">${t.platform}</span>
-                <strong>${t.type}</strong>
-                <div class="log-meta">${t.time}</div>
-              </div>
-              <strong style="font-variant-numeric: tabular-nums;">$${t.amount.toFixed(2)}</strong>
-            </div>
-          `).join('')
-        : '<div class="empty-msg">Your logged trips will appear here.</div>';
-
-      // Saved Shift History
-      const historyEl = document.getElementById('historyList');
-      historyEl.innerHTML = state.history.length
-        ? state.history.map(h => `
-            <div class="log-item">
-              <div>
-                <strong>${h.date}</strong> · ${h.trips} trips · ${h.miles} mi
-              </div>
-              <strong style="font-variant-numeric: tabular-nums; color: var(--accent);">$${h.total.toFixed(2)}</strong>
-            </div>
-          `).join('')
-        : '<div class="empty-msg">No closed-out days yet.</div>';
-
-      // Sync persisted inputs if not actively focused
-      const startInput = document.getElementById('startMiles');
-      const endInput = document.getElementById('endMiles');
-      if (document.activeElement !== startInput) startInput.value = state.startMiles;
-      if (document.activeElement !== endInput) endInput.value = state.endMiles;
-
-      updateTimer();
-    }
-
-    // Input listeners
-    document.getElementById('tripAmount').addEventListener('input', startAutoLog);
-    document.getElementById('startMiles').addEventListener('input', e => {
-      state.startMiles = e.target.value;
-      saveState();
+  function selectPlatform(p) {
+    selectedPlatform = p;
+    document.querySelectorAll('#platformChips .chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.platform === p);
     });
-    document.getElementById('endMiles').addEventListener('input', e => {
-      state.endMiles = e.target.value;
-      saveState();
+  }
+
+  function applyPreset(amount) {
+    document.getElementById('tripAmount').value = amount.toFixed(2);
+    startAutoLog();
+  }
+
+  function startAutoLog() {
+    const val = parseFloat(document.getElementById('tripAmount').value);
+    if (isNaN(val) || val <= 0) {
+      cancelAutoLog();
+      return;
+    }
+    clearInterval(autoTimer);
+    autoCountdown = 8;
+    const banner = document.getElementById('autoBanner');
+    const text = document.getElementById('autoText');
+    banner.classList.add('show');
+    text.textContent = `Auto-logging $${val.toFixed(2)} (${selectedPlatform}) in ${autoCountdown}s...`;
+    autoTimer = setInterval(() => {
+      autoCountdown--;
+      if (autoCountdown <= 0) {
+        commitTrip();
+      } else {
+        text.textContent = `Auto-logging $${val.toFixed(2)} (${selectedPlatform}) in ${autoCountdown}s...`;
+      }
+    }, 1000);
+  }
+
+  function cancelAutoLog() {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    document.getElementById('autoBanner').classList.remove('show');
+  }
+
+  function commitTrip(isBonus = false) {
+    const now = Date.now();
+    if (now - lastLogTimestamp < 600) return;
+    const input = document.getElementById('tripAmount');
+    const val = parseFloat(input.value);
+    if (isNaN(val) || val <= 0) return;
+
+    lastLogTimestamp = now;
+    cancelAutoLog();
+
+    if (!state.shiftStartMs) state.shiftStartMs = now;
+    state.dailyTrips.push({
+      id: now,
+      amount: val,
+      platform: selectedPlatform,
+      type: isBonus ? 'Bonus' : 'Trip',
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
+    state.weeklyTotal += val;
 
-    // =========================================================================
-    // SINGLE-MODE VOICE ENTRY (with Android Chrome abort() + 150ms reset)
-    // =========================================================================
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let isListening = false;
-    let activeTargetId = null;
-
-    function setVoiceStatus(msg) {
-      const el = document.getElementById('voiceStatus');
-      if (el) el.textContent = msg;
+    const tripCount = state.dailyTrips.filter(t => t.type === 'Trip').length;
+    if (tripCount >= MAX_TRIPS && !state.shiftEndMs) {
+      state.shiftEndMs = now;
     }
 
-    function clearListeningUI() {
-      isListening = false;
-      document.querySelectorAll('.voice-btn').forEach(btn => btn.classList.remove('listening'));
-    }
-
-    function initRecognition() {
-      if (!SpeechRecognition) return null;
-      const rec = new SpeechRecognition();
-      rec.lang = 'en-US';
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-
-      rec.onstart = () => {
-        isListening = true;
-        const btn = document.querySelector(`.voice-btn[data-target="${activeTargetId}"]`);
-        if (btn) btn.classList.add('listening');
-        setVoiceStatus('Listening... say amount + DoorDash / Uber / Favor / Spark');
-      };
-
-      rec.onresult = (event) => {
-        const transcript = event.results[0][0].transcript.trim();
-        const input = document.getElementById(activeTargetId);
-        if (!input) return;
-
-        const detectedPlatform = detectPlatform(transcript);
-        if (detectedPlatform) selectPlatform(detectedPlatform);
-        const parsed = parseSpokenAmount(transcript);
-        if (parsed !== null) {
-          input.value = parsed.toFixed(2);
-          setVoiceStatus(`Heard: $${parsed.toFixed(2)} — ${selectedPlatform}`);
-          startAutoLog();
-        } else {
-          setVoiceStatus(`Couldn't find an amount in: "${transcript}"`);
-        }
-      };
-
-      rec.onerror = (event) => {
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          setVoiceStatus('Mic blocked. Tap lock/tune icon in Chrome → Permissions → Microphone → Allow.');
-        } else if (event.error === 'no-speech') {
-          setVoiceStatus('No speech heard. Tap mic and try again.');
-        } else if (event.error === 'aborted') {
-          setVoiceStatus('Voice session reset.');
-        } else {
-          setVoiceStatus(`Voice error: ${event.error}`);
-        }
-      };
-
-      rec.onend = () => {
-        clearListeningUI();
-      };
-
-      return rec;
-    }
-
-    // Detects spoken platform names inside the phrase
-    function detectPlatform(text) {
-      const t = text.toLowerCase();
-      if (/\b(door\s*dash|doordash|dash|dd)\b/.test(t)) return 'DoorDash';
-      if (/\b(uber\s*eats|ubereats|uber)\b/.test(t)) return 'Uber';
-      if (/\b(favor|faver)\b/.test(t)) return 'Favor';
-      if (/\b(walmart\s*spark|spark)\b/.test(t)) return 'Spark';
-      return null;
-    }
-
-    // Parses spoken amounts like "12.50", "12 dollars and 50 cents", "12 50"
-    function parseSpokenAmount(text) {
-      const cleaned = text.toLowerCase().replace(/[$,]/g, '').trim();
-
-      const dec = cleaned.match(/(\d+\.\d{1,2})/);
-      if (dec) return parseFloat(dec[1]);
-
-      const dollarsCents = cleaned.match(/(\d+)\s*(?:dollars?|bucks?|and|\s)\s*(\d{1,2})\b/);
-      if (dollarsCents && parseInt(dollarsCents[2], 10) < 100) {
-        return parseFloat(`${dollarsCents[1]}.${dollarsCents[2].padStart(2, '0')}`);
-      }
-
-      const whole = cleaned.match(/(\d+)/);
-      return whole ? parseFloat(whole[1]) : null;
-    }
-
-    function toggleVoiceEntry(targetId, mode = 'amount') {
-    function toggleVoiceEntry(targetId) {
-      if (!SpeechRecognition) {
-        setVoiceStatus('Voice entry not supported in this browser. Open in Google Chrome on Android.');
-        return;
-      }
-
-      if (isListening && activeTargetId === targetId) {
-        try {
-          if (recognition) recognition.abort();
-        } catch (e) {}
-        clearListeningUI();
-        setVoiceStatus('Stopped.');
-        return;
-      }
-
-      activeTargetId = targetId;
-
-      try {
-        if (recognition) recognition.abort();
-        clearListeningUI();
-        setVoiceStatus('Starting mic...');
-        setTimeout(() => {
-          try {
-            recognition = initRecognition();
-            recognition.start();
-          } catch (err) {
-            setVoiceStatus(`Mic start error: ${err.message}`);
-          }
-        }, 150);
-      } catch (e) {
-        setVoiceStatus(`Error: ${e.message}`);
-      }
-    }
-
-    // Initial render & timer loop
+    input.value = '';
+    saveState();
     render();
-    timerInterval = setInterval(updateTimer, 1000);
-  </script>
+  }
+
+  function addBonus() {
+    const input = document.getElementById('tripAmount');
+    if (!input.value) {
+      const bonus = prompt('Enter bonus tip amount ($):');
+      if (!bonus || isNaN(parseFloat(bonus))) return;
+      input.value = parseFloat(bonus).toFixed(2);
+    }
+    commitTrip(true);
+  }
+
+  function undoLast() {
+    if (!state.dailyTrips.length) return;
+    const removed = state.dailyTrips.pop();
+    state.weeklyTotal = Math.max(0, state.weeklyTotal - removed.amount);
+    if (state.dailyTrips.filter(t => t.type === 'Trip').length < MAX_TRIPS) {
+      state.shiftEndMs = null;
+    }
+    saveState();
+    render();
+  }
+
+  function closeOutDay() {
+    const startM = parseFloat(document.getElementById('startMiles').value) || 0;
+    const endM = parseFloat(document.getElementById('endMiles').value) || 0;
+    const miles = endM > startM ? +(endM - startM).toFixed(1) : 0;
+    const total = state.dailyTrips.reduce((sum, t) => sum + t.amount, 0);
+    const trips = state.dailyTrips.filter(t => t.type === 'Trip').length;
+
+    const byPlatform = { DoorDash: 0, Uber: 0, Favor: 0, Spark: 0 };
+    state.dailyTrips.forEach(t => {
+      byPlatform[t.platform] = (byPlatform[t.platform] || 0) + t.amount;
+    });
+
+    state.history.unshift({
+      date: state.date,
+      trips,
+      total: +total.toFixed(2),
+      miles,
+      byPlatform
+    });
+
+    state.dailyTrips = [];
+    state.shiftStartMs = null;
+    state.shiftEndMs = null;
+    state.startMiles = '';
+    state.endMiles = '';
+    document.getElementById('startMiles').value = '';
+    document.getElementById('endMiles').value = '';
+    saveState();
+    render();
+  }
+
+  function exportCSV() {
+    const headers = ['Date', 'Trips', 'Total', 'Miles', 'DoorDash', 'Uber', 'Favor', 'Spark'];
+    const rows = state.history.map(h => [
+      h.date,
+      h.trips,
+      h.total.toFixed(2),
+      h.miles,
+      (h.byPlatform?.DoorDash || 0).toFixed(2),
+      (h.byPlatform?.Uber || 0).toFixed(2),
+      (h.byPlatform?.Favor || 0).toFixed(2),
+      (h.byPlatform?.Spark || 0).toFixed(2)
+    ]);
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `delivery_history_${todayKey()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function updateTimer() {
+    const el = document.getElementById('shiftTimer');
+    if (!state.shiftStartMs) {
+      el.textContent = 'Timer: 00:00:00';
+      return;
+    }
+    const end = state.shiftEndMs || Date.now();
+    const secs = Math.max(0, Math.floor((end - state.shiftStartMs) / 1000));
+    const h = String(Math.floor(secs / 3600)).padStart(2, '0');
+    const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+    const s = String(secs % 60).padStart(2, '0');
+    el.textContent = `Timer: ${h}:${m}:${s}`;
+  }
+
+  function render() {
+    const dailyTotal = state.dailyTrips.reduce((s, t) => s + t.amount, 0);
+    const tripCount = state.dailyTrips.filter(t => t.type === 'Trip').length;
+    const left = Math.max(0, MAX_TRIPS - tripCount);
+
+    document.getElementById('dailyTotal').textContent = `$${dailyTotal.toFixed(2)}`;
+    document.getElementById('weeklyTotal').textContent = `$${state.weeklyTotal.toFixed(2)}`;
+    document.getElementById('dailyBar').style.width = `${Math.min(100, (dailyTotal / DAILY_GOAL) * 100)}%`;
+    document.getElementById('weeklyBar').style.width = `${Math.min(100, (state.weeklyTotal / WEEKLY_GOAL) * 100)}%`;
+    document.getElementById('tripsLeft').textContent = `Trips left: ${left}`;
+
+    const byPlatform = { DoorDash: 0, Uber: 0, Favor: 0, Spark: 0 };
+    state.dailyTrips.forEach(t => {
+      byPlatform[t.platform] = (byPlatform[t.platform] || 0) + t.amount;
+    });
+    document.getElementById('platformBreakdown').innerHTML = Object.entries(byPlatform)
+      .filter(([, amt]) => amt > 0)
+      .map(([p, amt]) => `<span class="badge ${platformClass(p)}">${p}: $${amt.toFixed(2)}</span>`)
+      .join('') || '<span style="color:#64748b;">No payouts logged today.</span>';
+
+    document.getElementById('payoutLog').innerHTML = [...state.dailyTrips]
+      .reverse()
+      .map(t => `
+        <div class="log-item">
+          <div><span class="badge ${platformClass(t.platform)}">${t.platform}</span> ${t.type} · ${t.time}</div>
+          <strong>$${t.amount.toFixed(2)}</strong>
+        </div>
+      `).join('');
+
+    document.getElementById('historyList').innerHTML = state.history.map(h => `
+      <div class="log-item">
+        <div><strong>${h.date}</strong> · ${h.trips} trips · ${h.miles} mi</div>
+        <strong>$${h.total.toFixed(2)}</strong>
+      </div>
+    `).join('') || '<span style="color:#64748b;font-size:12px;">No closed-out days yet.</span>';
+
+    document.getElementById('startMiles').value = state.startMiles;
+    document.getElementById('endMiles').value = state.endMiles;
+    updateTimer();
+  }
+
+  document.getElementById('tripAmount').addEventListener('input', startAutoLog);
+  document.getElementById('startMiles').addEventListener('input', e => { state.startMiles = e.target.value; saveState(); });
+  document.getElementById('endMiles').addEventListener('input', e => { state.endMiles = e.target.value; saveState(); });
+
+  // ----- Voice Entry (with Android Chrome abort() reset) -----
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let isListening = false;
+
+  function setVoiceStatus(msg) {
+    const el = document.getElementById('voiceStatus');
+    if (el) el.textContent = msg;
+  }
+
+  function clearListeningUI() {
+    isListening = false;
+    const btn = document.getElementById('micAmount');
+    if (btn) btn.classList.remove('listening');
+  }
+
+  function initRecognition() {
+    if (!SpeechRecognition) return null;
+    const rec = new SpeechRecognition();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = () => {
+      isListening = true;
+      const btn = document.getElementById('micAmount');
+      if (btn) btn.classList.add('listening');
+      setVoiceStatus('Listening... say amount + DoorDash/Uber/Favor/Spark');
+    };
+
+    rec.onresult = (event) => {
+      const transcript = event.results[0][0].transcript.trim();
+      const input = document.getElementById('tripAmount');
+      const detectedPlatform = detectPlatform(transcript);
+      if (detectedPlatform) selectPlatform(detectedPlatform);
+      const parsed = parseSpokenAmount(transcript);
+      if (parsed !== null) {
+        input.value = parsed.toFixed(2);
+        startAutoLog();
+        setVoiceStatus(`Heard: "$${parsed.toFixed(2)}" — ${selectedPlatform}`);
+      } else {
+        setVoiceStatus(`Couldn't find an amount in: "${transcript}"`);
+      }
+    };
+
+    rec.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setVoiceStatus('Mic blocked. Tap lock/tune icon in Chrome → Permissions → Microphone → Allow.');
+      } else if (event.error === 'no-speech') {
+        setVoiceStatus('No speech heard. Tap mic and try again.');
+      } else if (event.error !== 'aborted') {
+        setVoiceStatus(`Voice error: ${event.error}`);
+      }
+    };
+
+    rec.onend = () => clearListeningUI();
+    return rec;
+  }
+
+  function detectPlatform(text) {
+    const t = text.toLowerCase();
+    if (/\b(door\s*dash|doordash|dash|dd)\b/.test(t)) return 'DoorDash';
+    if (/\b(uber\s*eats|uber)\b/.test(t)) return 'Uber';
+    if (/\b(favor|faver)\b/.test(t)) return 'Favor';
+    if (/\b(walmart\s*spark|spark)\b/.test(t)) return 'Spark';
+    return null;
+  }
+
+  function parseSpokenAmount(text) {
+    const cleaned = text.toLowerCase().replace(/[$,]/g, '').trim();
+    const dec = cleaned.match(/(\d+\.\d{1,2})/);
+    if (dec) return parseFloat(dec[1]);
+
+    const dollarsCents = cleaned.match(/(\d+)\s*(?:dollars?|bucks?|and|\s)\s*(\d{1,2})\b/);
+    if (dollarsCents && parseInt(dollarsCents[2], 10) < 100) {
+      return parseFloat(`${dollarsCents[1]}.${dollarsCents[2].padStart(2, '0')}`);
+    }
+
+    const whole = cleaned.match(/(\d+)/);
+    return whole ? parseFloat(whole[1]) : null;
+  }
+
+  function toggleVoiceEntry() {
+    if (!SpeechRecognition) {
+      setVoiceStatus('Voice entry not supported in this browser. Open in Google Chrome on Android.');
+      return;
+    }
+
+    if (isListening) {
+      if (recognition) recognition.abort();
+      clearListeningUI();
+      setVoiceStatus('Stopped.');
+      return;
+    }
+
+    try {
+      if (recognition) recognition.abort();
+      clearListeningUI();
+      setVoiceStatus('Starting mic...');
+      setTimeout(() => {
+        try {
+          recognition = initRecognition();
+          recognition.start();
+        } catch (err) {
+          setVoiceStatus(`Mic start error: ${err.message}`);
+        }
+      }, 150);
+    } catch (e) {
+      setVoiceStatus(`Error: ${e.message}`);
+    }
+  }
+
+  render();
+  timerInterval = setInterval(updateTimer, 1000);
+</script>
 </body>
 </html>
-```
