@@ -1,22 +1,24 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Delivery &amp; Mileage Shift Tracker</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Delivery Shift Tracker</title>
   <style>
+    /* Design tokens and color-coded platform palette */
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #0f172a;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --green: #22c55e;
-      --green-dark: #16a34a;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1a1d21;
+      --muted: #64748b;
+      --border: #d8dee4;
+      --accent: #0f766e;
+      --danger: #dc2626;
+      --dd: #ff3008;
+      --uber: #111827;
+      --favor: #0d9488;
+      --spark: #0071ce;
     }
 
     * {
@@ -24,25 +26,24 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html {
-      font-size: 13.5px;
-    }
-
     body {
       margin: 0;
-      padding: 12px 10px 32px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 12px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.35;
+      font-size: 13.5px;
+      line-height: 1.4;
     }
 
+    /* Centered mobile-first container */
     .app {
       max-width: 480px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
+      padding-bottom: 24px;
     }
 
     .card {
@@ -50,1368 +51,1047 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
 
-    .header-row {
+    .row {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
       gap: 8px;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .sub {
-      margin: 2px 0 0;
-      font-size: 0.78rem;
-      color: var(--muted);
+      align-items: center;
     }
 
     .section-title {
-      font-size: 0.8rem;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      margin: 0 0 8px;
-      display: flex;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    /* Inline toast banner (replaces alert()) */
+    #toastBanner {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      width: 92%;
+      max-width: 440px;
+      background: #1a1d21;
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
-
-    .timer-pill {
-      font-variant-numeric: tabular-nums;
-      font-size: 0.95rem;
-      font-weight: 700;
-      background: #0b1220;
-      border: 1px solid var(--border);
-      color: var(--accent);
-      padding: 5px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .timer-pill.running {
-      color: var(--green);
-      border-color: rgba(34, 197, 94, 0.45);
-    }
-
-    .timer-pill.stopped {
-      color: var(--amber);
-      border-color: rgba(245, 158, 11, 0.45);
-    }
-
-    .closed-banner {
-      display: none;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.5);
-      border-radius: 12px;
-      padding: 10px 12px;
-    }
-
-    .closed-banner.show {
-      display: block;
-    }
-
-    .closed-banner-title {
-      font-weight: 700;
-      color: var(--amber);
-      font-size: 0.9rem;
-      margin-bottom: 3px;
-    }
-
-    .closed-banner-text {
-      font-size: 0.8rem;
-      color: var(--text);
-      margin-bottom: 8px;
-    }
-
-    .btn-row {
+    #toastBanner.show {
       display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
     }
-
-    button {
-      font-family: inherit;
-      cursor: pointer;
+    #toastClose {
+      background: transparent;
       border: none;
-      border-radius: 9px;
-      font-weight: 700;
-      transition: transform 0.06s ease, opacity 0.15s ease;
-    }
-
-    button:active {
-      transform: scale(0.98);
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      background: #334155;
-      color: var(--text);
-    }
-
-    .btn-sm.danger {
-      background: rgba(239, 68, 68, 0.18);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-    }
-
-    .btn-sm.primary {
-      background: var(--accent);
-      color: #0f172a;
+      color: #cbd5e1;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 4px;
     }
 
     /* Goals Card */
-    .goal-block {
-      margin-bottom: 10px;
+    .goals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
-
-    .goal-block:last-of-type {
-      margin-bottom: 6px;
-    }
-
-    .goal-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-
-    .goal-label {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .goal-val {
-      font-size: 0.92rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--green);
-    }
-
-    .goal-sub {
-      font-size: 0.74rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      margin-top: 3px;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 8px;
-      background: #0b1220;
-      border-radius: 999px;
-      overflow: hidden;
+    .goal-box {
+      background: #f8fafc;
       border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
     }
-
-    .progress-fill {
+    .goal-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .goal-val {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 2px 0 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-bg {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
       height: 100%;
+      background: var(--accent);
       width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--green));
-      border-radius: 999px;
+      border-radius: 99px;
       transition: width 0.25s ease;
     }
-
-    .goal-edit {
-      width: 66px;
-      padding: 2px 5px;
-      font-size: 0.76rem;
-      background: #0b1220;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .reset-note {
-      font-size: 0.72rem;
-      color: var(--muted);
-      text-align: center;
-      margin-top: 6px;
-    }
-
-    /* Trip Amount & Countdown */
-    .amount-box {
+    .stats-strip {
       display: flex;
-      flex-direction: column;
-      gap: 7px;
-      margin-bottom: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .input-group {
-      display: flex;
-      align-items: center;
-      background: #0b1220;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 0 10px;
-    }
-
-    .input-prefix {
-      color: var(--muted);
-      font-weight: 700;
-      font-size: 1rem;
-      margin-right: 4px;
-    }
-
-    input[type="number"],
-    input[type="text"] {
-      width: 100%;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-size: 1.05rem;
-      font-weight: 700;
-      padding: 9px 4px;
-      outline: none;
-      font-variant-numeric: tabular-nums;
-    }
-
-    input::placeholder {
-      color: #64748b;
-      font-weight: 500;
-    }
-
-    .auto-log-status {
-      display: none;
-      align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 0.76rem;
-      color: var(--accent);
+      font-size: 12px;
       font-weight: 600;
+      color: var(--muted);
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
     }
 
-    .auto-log-status.show {
+    /* Inputs & Voice Buttons */
+    .input-row {
       display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    input[type="number"],
+    textarea {
+      flex: 1;
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--text);
+      outline: none;
+    }
+    input[type="number"]:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+    }
+    #tripAmount {
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 48px;
     }
 
-    .preset-row {
+    .voice-btn {
+      padding: 0 15px;
+      min-width: 50px;
+      font-size: 20px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .voice-btn:active {
+      transform: scale(0.95);
+    }
+    .voice-btn.listening {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+      animation: pulse 1s infinite ease-in-out;
+    }
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+      }
+      50% {
+        opacity: 0.72;
+        box-shadow: 0 0 0 8px rgba(220, 38, 38, 0);
+      }
+    }
+
+    #voiceStatus {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    /* Platform Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .chip {
+      padding: 7px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active.dd {
+      background: var(--dd);
+      color: #ffffff;
+      border-color: var(--dd);
+    }
+    .chip.active.uber {
+      background: var(--uber);
+      color: #ffffff;
+      border-color: var(--uber);
+    }
+    .chip.active.favor {
+      background: var(--favor);
+      color: #ffffff;
+      border-color: var(--favor);
+    }
+    .chip.active.spark {
+      background: var(--spark);
+      color: #ffffff;
+      border-color: var(--spark);
+    }
+
+    /* Presets & Action Buttons */
+    .presets {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
+      margin-top: 10px;
+    }
+    .btn {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .btn:active {
+      background: #e2e8f0;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .btn-primary:active {
+      background: #115e59;
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+    .btn-danger:active {
+      background: #b91c1c;
+    }
+    .btn-sm {
+      padding: 7px 10px;
+      font-size: 12px;
     }
 
-    .preset-btn {
-      padding: 7px 4px;
-      background: #0b1220;
-      color: var(--green);
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      font-size: 0.84rem;
+    /* 8-Second Auto-Log Banner */
+    .auto-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #78350f;
+      flex-direction: column;
+      gap: 8px;
     }
-
-    .preset-btn:hover {
-      background: rgba(34, 197, 94, 0.14);
+    .auto-banner.show {
+      display: flex;
     }
-
-    .complete-btn {
-      width: 100%;
-      padding: 12px 10px;
-      background: var(--green);
-      color: #052e16;
-      font-size: 0.98rem;
-      letter-spacing: 0.02em;
-      border-radius: 10px;
-    }
-
-    .complete-btn:hover {
-      background: var(--green-dark);
-      color: #fff;
-    }
-
-    .complete-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .counters {
+    .auto-banner-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
+    }
+
+    /* Inline Bonus Entry Row (replaces prompt()) */
+    #bonusRow {
+      display: none;
+      margin-top: 8px;
+      padding: 8px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 8px;
+    }
+    #bonusRow.show {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Platform Breakdown & Logs */
+    .breakdown {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
       margin-bottom: 8px;
     }
-
-    .counter-box {
-      background: #0b1220;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      text-align: center;
-    }
-
-    .counter-num {
-      font-size: 1.85rem;
-      font-weight: 800;
-      line-height: 1.05;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .counter-num.left {
-      color: var(--accent);
-    }
-
-    .counter-num.done {
-      color: var(--green);
-    }
-
-    .counter-lbl {
-      font-size: 0.72rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-top: 2px;
-    }
-
-    .goal-adjust {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.76rem;
-      color: var(--muted);
-    }
-
-    .adjust-btns {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .field-label {
-      display: block;
-      font-size: 0.72rem;
-      color: var(--muted);
-      margin-bottom: 3px;
-      font-weight: 600;
-    }
-
-    .mileage-input {
-      background: #0b1220;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 9px !important;
-      font-size: 0.95rem !important;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .stat-box {
-      background: #0b1220;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 6px;
-      text-align: center;
-    }
-
-    .stat-val {
-      font-size: 0.92rem;
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: #ffffff;
+      font-size: 11px;
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--text);
     }
+    .badge.dd { background: var(--dd); }
+    .badge.uber { background: var(--uber); }
+    .badge.favor { background: var(--favor); }
+    .badge.spark { background: var(--spark); }
 
-    .stat-lbl {
-      font-size: 0.67rem;
-      color: var(--muted);
-      margin-top: 1px;
-    }
-
-    .bonus-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .list {
+    .log-list {
+      max-height: 220px;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      max-height: 190px;
-      overflow-y: auto;
+      gap: 6px;
     }
-
-    .list-item {
+    .log-item {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
-      background: #0b1220;
+      padding: 8px 10px;
+      background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 9px;
-      font-size: 0.78rem;
+      font-size: 12.5px;
     }
-
-    .list-item strong {
-      font-variant-numeric: tabular-nums;
-    }
-
-    .list-meta {
+    .log-meta {
+      font-size: 11px;
       color: var(--muted);
-      font-size: 0.72rem;
+      margin-top: 2px;
     }
-
-    .empty {
-      font-size: 0.76rem;
+    .empty-msg {
       color: var(--muted);
+      font-size: 12px;
       text-align: center;
       padding: 8px 0;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: #0f172a;
-      color: var(--text);
-      border: 1px solid var(--green);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.2s ease;
-      z-index: 999;
-      white-space: nowrap;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
 <body>
+  <!-- Inline Notification Banner (no alert/confirm) -->
+  <div id="toastBanner" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button type="button" id="toastClose" onclick="hideToast()" aria-label="Dismiss">&times;</button>
+  </div>
+
   <div class="app">
-    <!-- Header -->
+    <!-- 1. Goals Card -->
     <div class="card">
-      <div class="header-row">
-        <div>
-          <h1>Delivery Shift Tracker</h1>
-          <p class="sub" id="todayLabel">Ready to start</p>
+      <div class="goals-grid">
+        <div class="goal-box">
+          <div class="goal-label">Daily Goal ($120)</div>
+          <div class="goal-val" id="dailyTotal">$0.00</div>
+          <div class="bar-bg"><div class="bar-fill" id="dailyBar"></div></div>
         </div>
-        <div class="timer-pill" id="timerDisplay">00:00:00</div>
+        <div class="goal-box">
+          <div class="goal-label">Weekly Goal ($600)</div>
+          <div class="goal-val" id="weeklyTotal">$0.00</div>
+          <div class="bar-bg"><div class="bar-fill" id="weeklyBar"></div></div>
+        </div>
+      </div>
+      <div class="stats-strip">
+        <span id="tripsLeft">Trips left: 20</span>
+        <span id="shiftTimer">Timer: 00:00:00</span>
       </div>
     </div>
 
-    <!-- Day Closed Banner -->
-    <div class="closed-banner" id="closedBanner">
-      <div class="closed-banner-title">Day Closed Out</div>
-      <div class="closed-banner-text" id="closedBannerText"></div>
-      <div class="btn-row">
-        <button class="btn-sm primary" id="reopenDayBtn" type="button">Reopen Day</button>
-        <button class="btn-sm" id="newShiftBtn" type="button">Start New Shift</button>
+    <!-- 2. Trip Amount & Voice Entry Card -->
+    <div class="card">
+      <div class="section-title">Trip Amount &amp; Voice Entry</div>
+      <div class="input-row">
+        <input
+          type="number"
+          id="tripAmount"
+          placeholder="0.00"
+          step="0.01"
+          min="0"
+          inputmode="decimal"
+          aria-label="Trip amount in dollars"
+        >
+        <button
+          type="button"
+          class="voice-btn"
+          id="micAmount"
+          data-target="tripAmount"
+          onclick="toggleVoiceEntry('tripAmount', 'amount')"
+          aria-label="Voice entry for trip amount"
+          title="Speak trip amount and platform"
+        >🎤</button>
+      </div>
+
+      <!-- Color-coded platform chips -->
+      <div class="chips" id="platformChips">
+        <button type="button" class="chip active dd" data-platform="DoorDash" onclick="selectPlatform('DoorDash')">DoorDash</button>
+        <button type="button" class="chip uber" data-platform="Uber" onclick="selectPlatform('Uber')">Uber</button>
+        <button type="button" class="chip favor" data-platform="Favor" onclick="selectPlatform('Favor')">Favor</button>
+        <button type="button" class="chip spark" data-platform="Spark" onclick="selectPlatform('Spark')">Spark</button>
+      </div>
+
+      <!-- Preset quick-fill buttons -->
+      <div class="presets">
+        <button type="button" class="btn" onclick="applyPreset(5)">$5</button>
+        <button type="button" class="btn" onclick="applyPreset(7)">$7</button>
+        <button type="button" class="btn" onclick="applyPreset(10)">$10</button>
+        <button type="button" class="btn" onclick="applyPreset(15)">$15</button>
+      </div>
+
+      <!-- 8-second auto-log countdown banner -->
+      <div class="auto-banner" id="autoBanner">
+        <span id="autoText">Auto-logging $0.00 (DoorDash) in 8s...</span>
+        <div class="auto-banner-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="commitTrip(false)">Log Now</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="cancelAutoLog()">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Primary actions -->
+      <div class="row" style="margin-top: 10px;">
+        <button type="button" class="btn btn-primary" style="flex: 1.4;" onclick="commitTrip(false)">Log Trip</button>
+        <button type="button" class="btn" style="flex: 1;" onclick="handleBonusClick()">+ Bonus</button>
+        <button type="button" class="btn" style="flex: 0.8;" onclick="undoLast()">Undo</button>
+      </div>
+
+      <!-- Inline bonus tip input (shown if + Bonus is tapped with empty #tripAmount) -->
+      <div id="bonusRow">
+        <input
+          type="number"
+          id="bonusInput"
+          placeholder="Bonus tip $"
+          step="0.01"
+          min="0"
+          inputmode="decimal"
+        >
+        <button type="button" class="btn btn-primary btn-sm" onclick="submitInlineBonus()">Add</button>
+        <button type="button" class="btn btn-sm" onclick="hideBonusRow()">Cancel</button>
+      </div>
+
+      <!-- Visible inline voice status line -->
+      <div id="voiceStatus">Tap mic to speak (e.g., "12.50 DoorDash" or "Spark 18")</div>
+    </div>
+
+    <!-- 3. Today's Payout Log Card -->
+    <div class="card">
+      <div class="section-title">Today's Payout Log</div>
+      <div class="breakdown" id="platformBreakdown"></div>
+      <div class="log-list" id="payoutLog"></div>
+    </div>
+
+    <!-- 4. Day Close-Out & Mileage Card -->
+    <div class="card">
+      <div class="section-title">Day Close-Out &amp; Mileage</div>
+      <div class="row">
+        <input type="number" id="startMiles" placeholder="Start mi" step="0.1" min="0" inputmode="decimal">
+        <input type="number" id="endMiles" placeholder="End mi" step="0.1" min="0" inputmode="decimal">
+      </div>
+      <div class="row" style="margin-top: 8px;">
+        <button type="button" class="btn btn-primary" style="flex: 1.3;" onclick="closeOutDay()">Close Out Day</button>
+        <button type="button" class="btn" style="flex: 1;" onclick="exportCSV()">Export CSV</button>
       </div>
     </div>
 
-    <!-- Daily & Weekly Goals -->
+    <!-- 5. Saved Shift History Card -->
     <div class="card">
-      <div class="section-title">
-        <span>Daily &amp; Weekly Goals</span>
-        <button class="btn-sm" id="resetWeekBtn" type="button">New Week</button>
-      </div>
-
-      <div class="goal-block">
-        <div class="goal-top">
-          <span class="goal-label">
-            Daily Goal $
-            <input type="number" id="dailyGoalInput" class="goal-edit" min="1" step="1" />
-          </span>
-          <span class="goal-val" id="dailyEarningsVal">$0.00</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="dailyProgressBar"></div>
-        </div>
-        <div class="goal-sub">
-          <span id="dailyPctText">0%</span>
-          <span id="dailyRemainText">$120.00 left</span>
-        </div>
-      </div>
-
-      <div class="goal-block">
-        <div class="goal-top">
-          <span class="goal-label">
-            Weekly Goal $
-            <input type="number" id="weeklyGoalInput" class="goal-edit" min="1" step="1" />
-          </span>
-          <span class="goal-val" id="weeklyEarningsVal">$0.00</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="weeklyProgressBar"></div>
-        </div>
-        <div class="goal-sub">
-          <span id="weeklyPctText">0%</span>
-          <span id="weeklyRemainText">$600.00 left</span>
-        </div>
-      </div>
-
-      <div class="reset-note">Auto-resets daily at 12:00 AM &amp; weekly after Sunday</div>
-    </div>
-
-    <!-- Trip Amount ABOVE Trips Left -->
-    <div class="card">
-      <div class="section-title">
-        <span>Log Trip &amp; Countdown</span>
-        <button class="btn-sm" id="undoBtn" type="button">Undo Last</button>
-      </div>
-
-      <div class="amount-box">
-        <div class="input-group">
-          <span class="input-prefix">$</span>
-          <input
-            type="text"
-            id="amountInput"
-            placeholder="Trip amount (auto-logs in 8s)"
-            inputmode="decimal"
-            autocomplete="off"
-          />
-        </div>
-        <div class="auto-log-status" id="autoLogStatus">
-          <span id="autoLogText">Auto-logging in 8s...</span>
-          <button class="btn-sm danger" id="cancelAutoLogBtn" type="button" style="padding:3px 8px;font-size:0.72rem;">Cancel</button>
-        </div>
-        <div class="preset-row">
-          <button class="preset-btn" type="button" data-amount="5">+$5</button>
-          <button class="preset-btn" type="button" data-amount="7">+$7</button>
-          <button class="preset-btn" type="button" data-amount="10">+$10</button>
-          <button class="preset-btn" type="button" data-amount="15">+$15</button>
-        </div>
-        <button class="complete-btn" id="completeBtn" type="button">LOG TRIP &amp; AMOUNT (-1)</button>
-      </div>
-
-      <div class="counters">
-        <div class="counter-box">
-          <div class="counter-num left" id="tripsLeftVal">20</div>
-          <div class="counter-lbl">Trips Left</div>
-        </div>
-        <div class="counter-box">
-          <div class="counter-num done" id="tripsDoneVal">0</div>
-          <div class="counter-lbl">Completed</div>
-        </div>
-      </div>
-
-      <div class="goal-adjust">
-        <span>Trip Goal: <strong id="tripGoalVal">20</strong></span>
-        <div class="adjust-btns">
-          <button class="btn-sm" id="goalMinusBtn" type="button">-</button>
-          <button class="btn-sm" id="goalPlusBtn" type="button">+</button>
-          <button class="btn-sm danger" id="resetShiftBtn" type="button">Reset Day</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Mileage & Live Rates -->
-    <div class="card">
-      <div class="section-title">
-        <span>Odometer &amp; Live Rates</span>
-        <button class="btn-sm" id="copySummaryBtn" type="button">Copy Summary</button>
-      </div>
-
-      <div class="grid-2">
-        <div>
-          <label class="field-label" for="startMileageInput">Starting Mileage</label>
-          <input type="number" id="startMileageInput" class="mileage-input" placeholder="e.g. 45120" inputmode="decimal" step="0.1" />
-        </div>
-        <div>
-          <label class="field-label" for="endMileageInput">Ending Mileage (closes day)</label>
-          <input type="number" id="endMileageInput" class="mileage-input" placeholder="e.g. 45210" inputmode="decimal" step="0.1" />
-        </div>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-val" id="totalMilesVal">0.0 mi</div>
-          <div class="stat-lbl">Total Miles</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="hourlyRateVal">$0.00/hr</div>
-          <div class="stat-lbl">Hourly Rate</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="perMileVal">$0.00/mi</div>
-          <div class="stat-lbl">Per Mile</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="avgPerTripVal">$0.00</div>
-          <div class="stat-lbl">Avg / Trip</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="avgMinVal">0.0 min</div>
-          <div class="stat-lbl">Avg Min/Trip</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="miPerTripVal">0.0 mi</div>
-          <div class="stat-lbl">Miles / Trip</div>
-        </div>
-      </div>
-
-      <div class="bonus-row">
-        <div class="input-group" style="flex:1;">
-          <span class="input-prefix">$</span>
-          <input type="number" id="bonusInput" placeholder="Bonus / extra tip" inputmode="decimal" step="0.01" min="0" style="padding:7px 4px;font-size:0.9rem;" />
-        </div>
-        <button class="btn-sm primary" id="addBonusBtn" type="button">+ Add Bonus</button>
-      </div>
-    </div>
-
-    <!-- Today's Payout Log -->
-    <div class="card">
-      <div class="section-title">
-        <span>Today's Payout Log</span>
-        <span id="logCountLabel">0 entries</span>
-      </div>
-      <div class="list" id="payoutLogList"></div>
-    </div>
-
-    <!-- Saved Shift History -->
-    <div class="card">
-      <div class="section-title">
-        <span>Saved Shift History</span>
-        <button class="btn-sm danger" id="clearHistoryBtn" type="button">Clear</button>
-      </div>
-      <div class="list" id="historyList"></div>
+      <div class="section-title">Saved Shift History</div>
+      <div class="log-list" id="historyList"></div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-
   <script>
-    (function () {
-      const STORAGE_KEY = "delivery_shift_tracker_v2";
-      let lastLogTimestamp = 0;
-      let toastTimer = null;
-      let autoLogTimeout = null;
-      let autoLogCountdownInterval = null;
-      let autoLogSecondsLeft = 0;
-      let pendingAutoAmount = "";
+    // =========================================================================
+    // CONSTANTS & STATE (localStorage key: deliveryTrackerState_v2)
+    // =========================================================================
+    const STORAGE_KEY = 'deliveryTrackerState_v2';
+    const DAILY_GOAL = 120;
+    const WEEKLY_GOAL = 600;
+    const MAX_TRIPS = 20;
+    const DOUBLE_LOG_GUARD_MS = 600;
 
-      function sanitizeDecimal(raw) {
-        return String(raw || "").replace(/[^0-9.]/g, "");
+    let state = loadState();
+    let selectedPlatform = 'DoorDash';
+    let autoTimer = null;
+    let autoCountdown = 8;
+    let timerInterval = null;
+    let toastTimeout = null;
+    let lastLogTimestamp = 0;
+
+    // Local YYYY-MM-DD key
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // Local Sunday YYYY-MM-DD key for weekly reset
+    function weekKey() {
+      const d = new Date();
+      const sunday = new Date(d);
+      sunday.setDate(d.getDate() - d.getDay());
+      return `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, '0')}-${String(sunday.getDate()).padStart(2, '0')}`;
+    }
+
+    function defaultState() {
+      return {
+        date: todayKey(),
+        week: weekKey(),
+        dailyTrips: [],
+        weeklyTotal: 0,
+        shiftStartMs: null,
+        shiftEndMs: null,
+        startMiles: '',
+        endMiles: '',
+        history: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const s = Object.assign(defaultState(), JSON.parse(raw));
+        applyResets(s);
+        return s;
+      } catch (e) {
+        return defaultState();
       }
+    }
 
-      function getLocalDateKey(d = new Date()) {
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, "0");
-        const day = String(d.getDate()).padStart(2, "0");
-        return `${y}-${m}-${day}`;
+    // Midnight daily reset and Sunday weekly reset
+    function applyResets(targetState) {
+      const t = todayKey();
+      const w = weekKey();
+      let changed = false;
+
+      if (targetState.date !== t) {
+        targetState.date = t;
+        targetState.dailyTrips = [];
+        targetState.shiftStartMs = null;
+        targetState.shiftEndMs = null;
+        targetState.startMiles = '';
+        targetState.endMiles = '';
+        changed = true;
       }
-
-      function getWeekKey(d = new Date()) {
-        const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-        const day = copy.getDay();
-        const diff = day === 0 ? -6 : 1 - day;
-        copy.setDate(copy.getDate() + diff);
-        return getLocalDateKey(copy);
+      if (targetState.week !== w) {
+        targetState.week = w;
+        targetState.weeklyTotal = 0;
+        changed = true;
       }
+      return changed;
+    }
 
-      function defaultState() {
-        return {
-          lastDailyDate: getLocalDateKey(),
-          lastWeekKey: getWeekKey(),
-          dailyGoal: 120,
-          weeklyGoal: 600,
-          tripGoal: 20,
-          tripsLeft: 20,
-          startTime: null,
-          endTime: null,
-          startMileage: "",
-          endMileage: "",
-          entries: [],
-          isClosed: false,
-          closedHistoryId: null,
-          weeklySaved: 0,
-          history: []
-        };
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Could not save to localStorage.');
       }
+    }
 
-      let state = loadState();
+    // =========================================================================
+    // TOAST NOTIFICATION (No alert/confirm)
+    // =========================================================================
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastText').textContent = msg;
+      banner.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(hideToast, 3000);
+    }
 
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return defaultState();
-          const parsed = JSON.parse(raw);
-          return Object.assign(defaultState(), parsed);
-        } catch (e) {
-          return defaultState();
+    function hideToast() {
+      document.getElementById('toastBanner').classList.remove('show');
+    }
+
+    // =========================================================================
+    // PLATFORM SELECTION & HELPERS
+    // =========================================================================
+    function platformClass(p) {
+      if (p === 'DoorDash') return 'dd';
+      if (p === 'Uber') return 'uber';
+      if (p === 'Favor') return 'favor';
+      return 'spark';
+    }
+
+    function selectPlatform(p) {
+      selectedPlatform = p;
+      document.querySelectorAll('#platformChips .chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.platform === p);
+      });
+      // Update auto-log banner text if timer is already running
+      if (autoTimer) {
+        const val = parseFloat(document.getElementById('tripAmount').value);
+        if (!isNaN(val) && val > 0) {
+          document.getElementById('autoText').textContent =
+            `Auto-logging $${val.toFixed(2)} (${selectedPlatform}) in ${autoCountdown}s...`;
         }
       }
+    }
 
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
-      }
+    function applyPreset(amount) {
+      const input = document.getElementById('tripAmount');
+      input.value = amount.toFixed(2);
+      startAutoLog();
+    }
 
-      function money(n) {
-        return "$" + (Number(n) || 0).toFixed(2);
-      }
-
-      function formatDuration(ms) {
-        const totalSec = Math.max(0, Math.floor(ms / 1000));
-        const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
-        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-        const s = String(totalSec % 60).padStart(2, "0");
-        return `${h}:${m}:${s}`;
-      }
-
-      function getElapsedMs() {
-        if (!state.startTime) return 0;
-        const end = state.endTime || Date.now();
-        return Math.max(0, end - state.startTime);
-      }
-
-      function getTodayEarnings() {
-        return state.entries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-      }
-
-      function getTripsDone() {
-        return state.entries.filter((e) => e.type === "trip").length;
-      }
-
-      function getTotalMiles() {
-        const s = parseFloat(state.startMileage);
-        const e = parseFloat(state.endMileage);
-        if (!isNaN(s) && !isNaN(e) && e >= s) {
-          return e - s;
-        }
-        return 0;
-      }
-
-      function getWeeklyTotal() {
-        const today = getTodayEarnings();
-        if (state.isClosed && state.closedHistoryId) {
-          const histEntry = state.history.find((h) => h.id === state.closedHistoryId);
-          if (histEntry) {
-            return state.weeklySaved;
-          }
-        }
-        return state.weeklySaved + today;
-      }
-
-      function showToast(msg) {
-        const el = document.getElementById("toast");
-        el.textContent = msg;
-        el.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
-      }
-
-      function cancelAutoLog() {
-        if (autoLogTimeout) {
-          clearTimeout(autoLogTimeout);
-          autoLogTimeout = null;
-        }
-        if (autoLogCountdownInterval) {
-          clearInterval(autoLogCountdownInterval);
-          autoLogCountdownInterval = null;
-        }
-        autoLogSecondsLeft = 0;
-        pendingAutoAmount = "";
-        const statusEl = document.getElementById("autoLogStatus");
-        if (statusEl) statusEl.classList.remove("show");
-      }
-
-      function scheduleAutoLog(rawVal) {
+    // =========================================================================
+    // 8-SECOND AUTO-LOG TIMER & LOGGING
+    // =========================================================================
+    function startAutoLog() {
+      const val = parseFloat(document.getElementById('tripAmount').value);
+      if (isNaN(val) || val <= 0) {
         cancelAutoLog();
-        const cleaned = sanitizeDecimal(rawVal);
-        const parsed = parseFloat(cleaned);
-        if (isNaN(parsed) || parsed <= 0) return;
-
-        pendingAutoAmount = cleaned;
-        autoLogSecondsLeft = 8;
-
-        const statusEl = document.getElementById("autoLogStatus");
-        const textEl = document.getElementById("autoLogText");
-        textEl.textContent = `Auto-logging ${money(parsed)} in ${autoLogSecondsLeft}s...`;
-        statusEl.classList.add("show");
-
-        autoLogCountdownInterval = setInterval(() => {
-          autoLogSecondsLeft -= 1;
-          if (autoLogSecondsLeft > 0) {
-            textEl.textContent = `Auto-logging ${money(parsed)} in ${autoLogSecondsLeft}s...`;
-          } else {
-            clearInterval(autoLogCountdownInterval);
-            autoLogCountdownInterval = null;
-          }
-        }, 1000);
-
-        autoLogTimeout = setTimeout(() => {
-          const valToLog = pendingAutoAmount || document.getElementById("amountInput").value;
-          cancelAutoLog();
-          if (sanitizeDecimal(valToLog) !== "") {
-            logTrip(valToLog);
-          }
-        }, 8000);
+        return;
       }
 
-      function archiveCurrentShift(labelDate) {
-        const trips = getTripsDone();
-        const earnings = getTodayEarnings();
-        const miles = getTotalMiles();
-        if (trips === 0 && earnings === 0 && miles === 0) return null;
+      clearInterval(autoTimer);
+      autoCountdown = 8;
+      const banner = document.getElementById('autoBanner');
+      const text = document.getElementById('autoText');
+      banner.classList.add('show');
+      text.textContent = `Auto-logging $${val.toFixed(2)} (${selectedPlatform}) in ${autoCountdown}s...`;
 
-        const elapsedMs = getElapsedMs();
-        const hours = elapsedMs / 3600000;
-        const record = {
-          id: state.closedHistoryId || ("shift_" + Date.now()),
-          date: labelDate || state.lastDailyDate || getLocalDateKey(),
-          trips,
-          earnings,
-          startMileage: state.startMileage,
-          endMileage: state.endMileage,
-          miles,
-          duration: formatDuration(elapsedMs),
-          hourly: hours > 0 ? earnings / hours : 0,
-          perMile: miles > 0 ? earnings / miles : 0
-        };
-
-        const existingIdx = state.history.findIndex((h) => h.id === record.id);
-        if (existingIdx >= 0) {
-          const oldEarnings = Number(state.history[existingIdx].earnings) || 0;
-          state.weeklySaved = Math.max(0, state.weeklySaved - oldEarnings + earnings);
-          state.history[existingIdx] = record;
+      autoTimer = setInterval(() => {
+        autoCountdown -= 1;
+        if (autoCountdown <= 0) {
+          commitTrip(false);
         } else {
-          state.weeklySaved += earnings;
-          state.history.unshift(record);
-        }
-
-        if (state.history.length > 60) {
-          state.history = state.history.slice(0, 60);
-        }
-        return record;
-      }
-
-      function checkAutoResets() {
-        const today = getLocalDateKey();
-        const thisWeek = getWeekKey();
-        let changed = false;
-
-        if (state.lastDailyDate && state.lastDailyDate !== today) {
-          archiveCurrentShift(state.lastDailyDate);
-          state.tripsLeft = state.tripGoal;
-          state.startTime = null;
-          state.endTime = null;
-          state.startMileage = "";
-          state.endMileage = "";
-          state.entries = [];
-          state.isClosed = false;
-          state.closedHistoryId = null;
-          state.lastDailyDate = today;
-          changed = true;
-          showToast("New day — tracker auto-reset!");
-        }
-
-        if (state.lastWeekKey && state.lastWeekKey !== thisWeek) {
-          if (state.weeklySaved > 0) {
-            state.history.unshift({
-              id: "week_" + Date.now(),
-              date: `Week of ${state.lastWeekKey}`,
-              trips: 0,
-              earnings: state.weeklySaved,
-              startMileage: "",
-              endMileage: "",
-              miles: 0,
-              duration: "WEEKLY",
-              hourly: 0,
-              perMile: 0,
-              isSummary: true
-            });
-          }
-          state.weeklySaved = 0;
-          state.lastWeekKey = thisWeek;
-          changed = true;
-          showToast("New week — weekly total reset!");
-        }
-
-        if (changed) {
-          saveState();
-          render();
-        }
-      }
-
-      function logTrip(rawAmount) {
-        cancelAutoLog();
-        const now = Date.now();
-        if (now - lastLogTimestamp < 600) return;
-        lastLogTimestamp = now;
-
-        const amountInput = document.getElementById("amountInput");
-        amountInput.value = "";
-
-        const parsed = parseFloat(sanitizeDecimal(rawAmount));
-        const amount = !isNaN(parsed) && parsed >= 0 ? parsed : 0;
-
-        if (state.isClosed) {
-          state.isClosed = false;
-        }
-
-        if (!state.startTime) {
-          state.startTime = now;
-          state.endTime = null;
-        }
-
-        state.entries.push({
-          id: "e_" + now + "_" + Math.floor(Math.random() * 1000),
-          type: "trip",
-          amount,
-          time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-        });
-
-        if (state.tripsLeft > 0) {
-          state.tripsLeft -= 1;
-        }
-
-        if (state.tripsLeft === 0 && !state.endTime) {
-          state.endTime = now;
-          showToast(`Goal complete! Logged ${money(amount)} — timer stopped.`);
-        } else {
-          showToast(`Logged ${money(amount)} — ${state.tripsLeft} trips left`);
-        }
-
-        saveState();
-        render();
-      }
-
-      function addBonus() {
-        const input = document.getElementById("bonusInput");
-        const val = parseFloat(input.value);
-        if (isNaN(val) || val <= 0) {
-          showToast("Enter a valid bonus amount");
-          return;
-        }
-        input.value = "";
-        state.entries.push({
-          id: "b_" + Date.now(),
-          type: "bonus",
-          amount: val,
-          time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-        });
-        saveState();
-        render();
-        showToast(`Added ${money(val)} bonus / tip`);
-      }
-
-      function undoLast() {
-        if (state.entries.length === 0) {
-          showToast("Nothing to undo");
-          return;
-        }
-        const removed = state.entries.pop();
-        if (removed.type === "trip") {
-          state.tripsLeft = Math.min(state.tripGoal, state.tripsLeft + 1);
-          if (state.tripsLeft > 0 && !state.isClosed) {
-            state.endTime = null;
-          }
-          if (getTripsDone() === 0) {
-            state.startTime = null;
-            state.endTime = null;
-          }
-        }
-        saveState();
-        render();
-        showToast(`Undid ${money(removed.amount)}`);
-      }
-
-      function closeOutDayWithEndingMileage() {
-        const val = document.getElementById("endMileageInput").value.trim();
-        state.endMileage = val;
-        if (val === "") {
-          saveState();
-          render();
-          return;
-        }
-        const endNum = parseFloat(val);
-        const startNum = parseFloat(state.startMileage);
-        if (isNaN(endNum)) return;
-        if (!isNaN(startNum) && endNum < startNum) {
-          showToast("Ending mileage must be ≥ starting mileage");
-          saveState();
-          render();
-          return;
-        }
-
-        if (state.startTime && !state.endTime) {
-          state.endTime = Date.now();
-        }
-        state.isClosed = true;
-        const rec = archiveCurrentShift(state.lastDailyDate);
-        if (rec) {
-          state.closedHistoryId = rec.id;
-        }
-        saveState();
-        render();
-        showToast(`Day closed out — ${getTotalMiles().toFixed(1)} mi saved!`);
-      }
-
-      function render() {
-        const now = new Date();
-        document.getElementById("todayLabel").textContent = now.toLocaleDateString(undefined, {
-          weekday: "short",
-          month: "short",
-          day: "numeric",
-          year: "numeric"
-        });
-
-        const timerEl = document.getElementById("timerDisplay");
-        timerEl.textContent = formatDuration(getElapsedMs());
-        timerEl.className = "timer-pill";
-        if (state.startTime && !state.endTime) timerEl.classList.add("running");
-        if (state.endTime) timerEl.classList.add("stopped");
-
-        const banner = document.getElementById("closedBanner");
-        if (state.isClosed) {
-          banner.classList.add("show");
-          document.getElementById("closedBannerText").textContent =
-            `${getTripsDone()} trips • ${money(getTodayEarnings())} • ${getTotalMiles().toFixed(1)} mi • ${formatDuration(getElapsedMs())}`;
-        } else {
-          banner.classList.remove("show");
-        }
-
-        const dailyEarnings = getTodayEarnings();
-        const weeklyEarnings = getWeeklyTotal();
-        const dailyGoal = Math.max(1, Number(state.dailyGoal) || 120);
-        const weeklyGoal = Math.max(1, Number(state.weeklyGoal) || 600);
-
-        document.getElementById("dailyGoalInput").value = dailyGoal;
-        document.getElementById("weeklyGoalInput").value = weeklyGoal;
-
-        const dPct = Math.min(100, (dailyEarnings / dailyGoal) * 100);
-        const wPct = Math.min(100, (weeklyEarnings / weeklyGoal) * 100);
-
-        document.getElementById("dailyEarningsVal").textContent = money(dailyEarnings);
-        document.getElementById("dailyProgressBar").style.width = dPct.toFixed(1) + "%";
-        document.getElementById("dailyPctText").textContent = Math.round((dailyEarnings / dailyGoal) * 100) + "%";
-        document.getElementById("dailyRemainText").textContent =
-          dailyEarnings >= dailyGoal ? "Goal met!" : money(dailyGoal - dailyEarnings) + " left";
-
-        document.getElementById("weeklyEarningsVal").textContent = money(weeklyEarnings);
-        document.getElementById("weeklyProgressBar").style.width = wPct.toFixed(1) + "%";
-        document.getElementById("weeklyPctText").textContent = Math.round((weeklyEarnings / weeklyGoal) * 100) + "%";
-        document.getElementById("weeklyRemainText").textContent =
-          weeklyEarnings >= weeklyGoal ? "Goal met!" : money(weeklyGoal - weeklyEarnings) + " left";
-
-        const tripsDone = getTripsDone();
-        document.getElementById("tripsLeftVal").textContent = state.tripsLeft;
-        document.getElementById("tripsDoneVal").textContent = tripsDone;
-        document.getElementById("tripGoalVal").textContent = state.tripGoal;
-
-        const startEl = document.getElementById("startMileageInput");
-        const endEl = document.getElementById("endMileageInput");
-        if (document.activeElement !== startEl) startEl.value = state.startMileage;
-        if (document.activeElement !== endEl) endEl.value = state.endMileage;
-
-        const miles = getTotalMiles();
-        const elapsedMs = getElapsedMs();
-        const hours = elapsedMs / 3600000;
-        const mins = elapsedMs / 60000;
-
-        document.getElementById("totalMilesVal").textContent = miles.toFixed(1) + " mi";
-        document.getElementById("hourlyRateVal").textContent = (hours > 0 ? money(dailyEarnings / hours) : "$0.00") + "/hr";
-        document.getElementById("perMileVal").textContent = (miles > 0 ? money(dailyEarnings / miles) : "$0.00") + "/mi";
-        document.getElementById("avgPerTripVal").textContent = tripsDone > 0 ? money(dailyEarnings / tripsDone) : "$0.00";
-        document.getElementById("avgMinVal").textContent = (tripsDone > 0 ? (mins / tripsDone).toFixed(1) : "0.0") + " min";
-        document.getElementById("miPerTripVal").textContent = (tripsDone > 0 ? (miles / tripsDone).toFixed(1) : "0.0") + " mi";
-
-        const logList = document.getElementById("payoutLogList");
-        document.getElementById("logCountLabel").textContent = `${state.entries.length} entries`;
-        if (state.entries.length === 0) {
-          logList.innerHTML = `<div class="empty">No trips or bonuses logged today.</div>`;
-        } else {
-          logList.innerHTML = state.entries
-            .slice()
-            .reverse()
-            .map((e) => {
-              const label = e.type === "bonus" ? "Bonus / Tip" : "Trip";
-              return `
-                <div class="list-item">
-                  <div>
-                    <strong>${label}: ${money(e.amount)}</strong>
-                    <div class="list-meta">${e.time}</div>
-                  </div>
-                  <button class="btn-sm danger" type="button" data-del-id="${e.id}">×</button>
-                </div>
-              `;
-            })
-            .join("");
-        }
-
-        const histList = document.getElementById("historyList");
-        if (state.history.length === 0) {
-          histList.innerHTML = `<div class="empty">No saved shifts yet.</div>`;
-        } else {
-          histList.innerHTML = state.history
-            .map((h) => {
-              if (h.isSummary) {
-                return `
-                  <div class="list-item">
-                    <div>
-                      <strong>${h.date}</strong>
-                      <div class="list-meta">Weekly Summary</div>
-                    </div>
-                    <strong>${money(h.earnings)}</strong>
-                  </div>
-                `;
-              }
-              return `
-                <div class="list-item">
-                  <div>
-                    <strong>${h.date}</strong>
-                    <div class="list-meta">${h.trips} trips • ${Number(h.miles).toFixed(1)} mi • ${h.duration}</div>
-                  </div>
-                  <div style="text-align:right;">
-                    <strong>${money(h.earnings)}</strong>
-                    <div class="list-meta">${money(h.perMile)}/mi</div>
-                  </div>
-                </div>
-              `;
-            })
-            .join("");
-        }
-      }
-
-      // Wire events
-      const amountInput = document.getElementById("amountInput");
-      const completeBtn = document.getElementById("completeBtn");
-
-      function handleAmountChange() {
-        const cleaned = sanitizeDecimal(amountInput.value);
-        if (cleaned === "") {
-          cancelAutoLog();
-        } else {
-          scheduleAutoLog(cleaned);
-        }
-      }
-
-      amountInput.addEventListener("input", handleAmountChange);
-      amountInput.addEventListener("keyup", function (e) {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          cancelAutoLog();
-          logTrip(amountInput.value);
-          return;
-        }
-        handleAmountChange();
-      });
-
-      document.getElementById("cancelAutoLogBtn").addEventListener("click", function () {
-        cancelAutoLog();
-        amountInput.value = "";
-        showToast("Auto-log canceled");
-      });
-
-      completeBtn.addEventListener("mousedown", function (e) {
-        e.preventDefault();
-      });
-
-      completeBtn.addEventListener("click", function () {
-        cancelAutoLog();
-        logTrip(amountInput.value);
-      });
-
-      document.querySelectorAll(".preset-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          cancelAutoLog();
-          logTrip(btn.getAttribute("data-amount"));
-        });
-      });
-
-      document.getElementById("addBonusBtn").addEventListener("click", addBonus);
-      document.getElementById("bonusInput").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          addBonus();
-        }
-      });
-
-      document.getElementById("undoBtn").addEventListener("click", undoLast);
-
-      document.getElementById("goalPlusBtn").addEventListener("click", () => {
-        state.tripGoal += 1;
-        state.tripsLeft += 1;
-        saveState();
-        render();
-      });
-
-      document.getElementById("goalMinusBtn").addEventListener("click", () => {
-        if (state.tripGoal > 1) {
-          state.tripGoal -= 1;
-          state.tripsLeft = Math.max(0, state.tripsLeft - 1);
-          saveState();
-          render();
-        }
-      });
-
-      document.getElementById("dailyGoalInput").addEventListener("change", (e) => {
-        const v = parseFloat(e.target.value);
-        if (!isNaN(v) && v > 0) {
-          state.dailyGoal = v;
-          saveState();
-          render();
-        }
-      });
-
-      document.getElementById("weeklyGoalInput").addEventListener("change", (e) => {
-        const v = parseFloat(e.target.value);
-        if (!isNaN(v) && v > 0) {
-          state.weeklyGoal = v;
-          saveState();
-          render();
-        }
-      });
-
-      document.getElementById("startMileageInput").addEventListener("input", (e) => {
-        state.startMileage = e.target.value.trim();
-        saveState();
-        render();
-      });
-
-      document.getElementById("endMileageInput").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          closeOutDayWithEndingMileage();
-        }
-      });
-
-      document.getElementById("endMileageInput").addEventListener("change", closeOutDayWithEndingMileage);
-      document.getElementById("endMileageInput").addEventListener("blur", () => {
-        if (document.getElementById("endMileageInput").value.trim() !== "") {
-          closeOutDayWithEndingMileage();
-        }
-      });
-
-      document.getElementById("reopenDayBtn").addEventListener("click", () => {
-        state.isClosed = false;
-        if (state.tripsLeft > 0) state.endTime = null;
-        saveState();
-        render();
-        showToast("Day reopened");
-      });
-
-      document.getElementById("newShiftBtn").addEventListener("click", () => {
-        state.tripsLeft = state.tripGoal;
-        state.startTime = null;
-        state.endTime = null;
-        state.startMileage = "";
-        state.endMileage = "";
-        state.entries = [];
-        state.isClosed = false;
-        state.closedHistoryId = null;
-        saveState();
-        render();
-        showToast("Ready for a new shift!");
-      });
-
-      document.getElementById("resetShiftBtn").addEventListener("click", () => {
-        if (!confirm("Reset today's trips, timer, mileage, and log?")) return;
-        cancelAutoLog();
-        state.tripsLeft = state.tripGoal;
-        state.startTime = null;
-        state.endTime = null;
-        state.startMileage = "";
-        state.endMileage = "";
-        state.entries = [];
-        state.isClosed = false;
-        state.closedHistoryId = null;
-        saveState();
-        render();
-        showToast("Today reset");
-      });
-
-      document.getElementById("resetWeekBtn").addEventListener("click", () => {
-        if (!confirm("Reset weekly saved total to $0.00?")) return;
-        state.weeklySaved = 0;
-        state.lastWeekKey = getWeekKey();
-        saveState();
-        render();
-        showToast("Weekly total reset");
-      });
-
-      document.getElementById("payoutLogList").addEventListener("click", (e) => {
-        const delId = e.target.getAttribute("data-del-id");
-        if (!delId) return;
-        const idx = state.entries.findIndex((x) => x.id === delId);
-        if (idx >= 0) {
-          const item = state.entries.splice(idx, 1)[0];
-          if (item.type === "trip") {
-            state.tripsLeft = Math.min(state.tripGoal, state.tripsLeft + 1);
-          }
-          saveState();
-          render();
-          showToast("Entry removed");
-        }
-      });
-
-      document.getElementById("clearHistoryBtn").addEventListener("click", () => {
-        if (!confirm("Clear all saved shift history?")) return;
-        state.history = [];
-        saveState();
-        render();
-      });
-
-      document.getElementById("copySummaryBtn").addEventListener("click", () => {
-        const summary = [
-          `Delivery Summary (${state.lastDailyDate})`,
-          `Trips: ${getTripsDone()} / ${state.tripGoal}`,
-          `Earnings: ${money(getTodayEarnings())} (Weekly: ${money(getWeeklyTotal())})`,
-          `Time: ${formatDuration(getElapsedMs())}`,
-          `Mileage: ${state.startMileage || "-"} → ${state.endMileage || "-"} (${getTotalMiles().toFixed(1)} mi)`
-        ].join("\n");
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(summary).then(() => showToast("Summary copied!"));
-        } else {
-          showToast("Copy not supported here");
-        }
-      });
-
-      // Init
-      checkAutoResets();
-      render();
-      setInterval(() => {
-        if (state.startTime && !state.endTime) {
-          document.getElementById("timerDisplay").textContent = formatDuration(getElapsedMs());
+          text.textContent = `Auto-logging $${val.toFixed(2)} (${selectedPlatform}) in ${autoCountdown}s...`;
         }
       }, 1000);
-      setInterval(checkAutoResets, 60000);
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) checkAutoResets();
+    }
+
+    function cancelAutoLog() {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      document.getElementById('autoBanner').classList.remove('show');
+    }
+
+    function commitTrip(isBonus = false, explicitAmount = null) {
+      const now = Date.now();
+      // 600ms double-log guard
+      if (now - lastLogTimestamp < DOUBLE_LOG_GUARD_MS) return;
+
+      if (applyResets(state)) saveState();
+
+      const input = document.getElementById('tripAmount');
+      const val = explicitAmount !== null ? explicitAmount : parseFloat(input.value);
+      if (isNaN(val) || val <= 0) {
+        showToast('Enter a valid amount first.');
+        return;
+      }
+
+      lastLogTimestamp = now;
+      cancelAutoLog();
+
+      if (!state.shiftStartMs) {
+        state.shiftStartMs = now;
+      }
+
+      state.dailyTrips.push({
+        id: now,
+        amount: val,
+        platform: selectedPlatform,
+        type: isBonus ? 'Bonus' : 'Trip',
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
-      window.addEventListener("focus", checkAutoResets);
-    })();
+      state.weeklyTotal += val;
+
+      const tripCount = state.dailyTrips.filter(t => t.type === 'Trip').length;
+      if (tripCount >= MAX_TRIPS && !state.shiftEndMs) {
+        state.shiftEndMs = now;
+        showToast(`20 trips completed! Shift timer stopped.`);
+      } else {
+        showToast(`Logged $${val.toFixed(2)} (${selectedPlatform})`);
+      }
+
+      if (explicitAmount === null) {
+        input.value = '';
+      }
+      saveState();
+      render();
+    }
+
+    // Inline bonus handling (never uses prompt()/alert())
+    function handleBonusClick() {
+      const input = document.getElementById('tripAmount');
+      const val = parseFloat(input.value);
+      if (!isNaN(val) && val > 0) {
+        commitTrip(true);
+      } else {
+        const row = document.getElementById('bonusRow');
+        row.classList.add('show');
+        document.getElementById('bonusInput').focus();
+      }
+    }
+
+    function submitInlineBonus() {
+      const bInput = document.getElementById('bonusInput');
+      const val = parseFloat(bInput.value);
+      if (isNaN(val) || val <= 0) {
+        showToast('Enter a valid bonus amount.');
+        return;
+      }
+      bInput.value = '';
+      hideBonusRow();
+      commitTrip(true, val);
+    }
+
+    function hideBonusRow() {
+      document.getElementById('bonusRow').classList.remove('show');
+    }
+
+    function undoLast() {
+      if (!state.dailyTrips.length) {
+        showToast('No entries to undo.');
+        return;
+      }
+      const removed = state.dailyTrips.pop();
+      state.weeklyTotal = Math.max(0, state.weeklyTotal - removed.amount);
+
+      const tripCount = state.dailyTrips.filter(t => t.type === 'Trip').length;
+      if (tripCount < MAX_TRIPS) {
+        state.shiftEndMs = null;
+      }
+      saveState();
+      render();
+      showToast(`Undid $${removed.amount.toFixed(2)} (${removed.platform})`);
+    }
+
+    // =========================================================================
+    // DAY CLOSE-OUT & CSV EXPORT
+    // =========================================================================
+    function closeOutDay() {
+      const startM = parseFloat(document.getElementById('startMiles').value) || 0;
+      const endM = parseFloat(document.getElementById('endMiles').value) || 0;
+      const miles = endM > startM ? +(endM - startM).toFixed(1) : 0;
+      const total = state.dailyTrips.reduce((sum, t) => sum + t.amount, 0);
+      const trips = state.dailyTrips.filter(t => t.type === 'Trip').length;
+
+      if (state.dailyTrips.length === 0) {
+        showToast('Log at least one trip before closing out.');
+        return;
+      }
+
+      const byPlatform = { DoorDash: 0, Uber: 0, Favor: 0, Spark: 0 };
+      state.dailyTrips.forEach(t => {
+        byPlatform[t.platform] = (byPlatform[t.platform] || 0) + t.amount;
+      });
+
+      state.history.unshift({
+        date: state.date,
+        trips,
+        total: +total.toFixed(2),
+        miles,
+        byPlatform
+      });
+
+      // Reset daily state while keeping weekly total and history
+      state.dailyTrips = [];
+      state.shiftStartMs = null;
+      state.shiftEndMs = null;
+      state.startMiles = '';
+      state.endMiles = '';
+
+      document.getElementById('startMiles').value = '';
+      document.getElementById('endMiles').value = '';
+
+      cancelAutoLog();
+      saveState();
+      render();
+      showToast('Day closed out and saved to history.');
+    }
+
+    function exportCSV() {
+      if (!state.history.length) {
+        showToast('No saved shifts to export yet.');
+        return;
+      }
+      const headers = ['Date', 'Trips', 'Total', 'Miles', 'DoorDash', 'Uber', 'Favor', 'Spark'];
+      const rows = state.history.map(h => [
+        h.date,
+        h.trips,
+        h.total.toFixed(2),
+        h.miles,
+        (h.byPlatform?.DoorDash || 0).toFixed(2),
+        (h.byPlatform?.Uber || 0).toFixed(2),
+        (h.byPlatform?.Favor || 0).toFixed(2),
+        (h.byPlatform?.Spark || 0).toFixed(2)
+      ]);
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `delivery_history_${todayKey()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported.');
+    }
+
+    // =========================================================================
+    // SHIFT TIMER & UI RENDERING
+    // =========================================================================
+    function updateTimer() {
+      if (applyResets(state)) {
+        saveState();
+        render();
+        return;
+      }
+      const el = document.getElementById('shiftTimer');
+      if (!state.shiftStartMs) {
+        el.textContent = 'Timer: 00:00:00';
+        return;
+      }
+      const end = state.shiftEndMs || Date.now();
+      const secs = Math.max(0, Math.floor((end - state.shiftStartMs) / 1000));
+      const h = String(Math.floor(secs / 3600)).padStart(2, '0');
+      const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+      const s = String(secs % 60).padStart(2, '0');
+      el.textContent = `Timer: ${h}:${m}:${s}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      const dailyTotal = state.dailyTrips.reduce((s, t) => s + t.amount, 0);
+      const tripCount = state.dailyTrips.filter(t => t.type === 'Trip').length;
+      const left = Math.max(0, MAX_TRIPS - tripCount);
+
+      document.getElementById('dailyTotal').textContent = `$${dailyTotal.toFixed(2)}`;
+      document.getElementById('weeklyTotal').textContent = `$${state.weeklyTotal.toFixed(2)}`;
+      document.getElementById('dailyBar').style.width = `${Math.min(100, (dailyTotal / DAILY_GOAL) * 100)}%`;
+      document.getElementById('weeklyBar').style.width = `${Math.min(100, (state.weeklyTotal / WEEKLY_GOAL) * 100)}%`;
+      document.getElementById('tripsLeft').textContent = `Trips left: ${left}`;
+
+      // Live platform breakdown badges
+      const byPlatform = { DoorDash: 0, Uber: 0, Favor: 0, Spark: 0 };
+      state.dailyTrips.forEach(t => {
+        byPlatform[t.platform] = (byPlatform[t.platform] || 0) + t.amount;
+      });
+      const breakdownEl = document.getElementById('platformBreakdown');
+      const activeBadges = Object.entries(byPlatform)
+        .filter(([, amt]) => amt > 0)
+        .map(([p, amt]) => `<span class="badge ${platformClass(p)}">${p}: $${amt.toFixed(2)}</span>`)
+        .join('');
+      breakdownEl.innerHTML = activeBadges || '<span style="color:#64748b;">No payouts logged today.</span>';
+
+      // Today's payout log (reverse chronological)
+      const payoutEl = document.getElementById('payoutLog');
+      payoutEl.innerHTML = state.dailyTrips.length
+        ? [...state.dailyTrips].reverse().map(t => `
+            <div class="log-item">
+              <div>
+                <span class="badge ${platformClass(t.platform)}">${t.platform}</span>
+                <strong>${t.type}</strong>
+                <div class="log-meta">${t.time}</div>
+              </div>
+              <strong style="font-variant-numeric: tabular-nums;">$${t.amount.toFixed(2)}</strong>
+            </div>
+          `).join('')
+        : '<div class="empty-msg">Your logged trips will appear here.</div>';
+
+      // Saved Shift History
+      const historyEl = document.getElementById('historyList');
+      historyEl.innerHTML = state.history.length
+        ? state.history.map(h => `
+            <div class="log-item">
+              <div>
+                <strong>${h.date}</strong> · ${h.trips} trips · ${h.miles} mi
+              </div>
+              <strong style="font-variant-numeric: tabular-nums; color: var(--accent);">$${h.total.toFixed(2)}</strong>
+            </div>
+          `).join('')
+        : '<div class="empty-msg">No closed-out days yet.</div>';
+
+      // Sync persisted inputs if not actively focused
+      const startInput = document.getElementById('startMiles');
+      const endInput = document.getElementById('endMiles');
+      if (document.activeElement !== startInput) startInput.value = state.startMiles;
+      if (document.activeElement !== endInput) endInput.value = state.endMiles;
+
+      updateTimer();
+    }
+
+    // Input listeners
+    document.getElementById('tripAmount').addEventListener('input', startAutoLog);
+    document.getElementById('startMiles').addEventListener('input', e => {
+      state.startMiles = e.target.value;
+      saveState();
+    });
+    document.getElementById('endMiles').addEventListener('input', e => {
+      state.endMiles = e.target.value;
+      saveState();
+    });
+
+    // =========================================================================
+    // SINGLE-MODE VOICE ENTRY (with Android Chrome abort() + 150ms reset)
+    // =========================================================================
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+    let activeTargetId = null;
+
+    function setVoiceStatus(msg) {
+      const el = document.getElementById('voiceStatus');
+      if (el) el.textContent = msg;
+    }
+
+    function clearListeningUI() {
+      isListening = false;
+      document.querySelectorAll('.voice-btn').forEach(btn => btn.classList.remove('listening'));
+    }
+
+    function initRecognition() {
+      if (!SpeechRecognition) return null;
+      const rec = new SpeechRecognition();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      rec.onstart = () => {
+        isListening = true;
+        const btn = document.querySelector(`.voice-btn[data-target="${activeTargetId}"]`);
+        if (btn) btn.classList.add('listening');
+        setVoiceStatus('Listening... say amount + DoorDash / Uber / Favor / Spark');
+      };
+
+      rec.onresult = (event) => {
+        const transcript = event.results[0][0].transcript.trim();
+        const input = document.getElementById(activeTargetId);
+        if (!input) return;
+
+        const detectedPlatform = detectPlatform(transcript);
+        if (detectedPlatform) selectPlatform(detectedPlatform);
+        const parsed = parseSpokenAmount(transcript);
+        if (parsed !== null) {
+          input.value = parsed.toFixed(2);
+          setVoiceStatus(`Heard: $${parsed.toFixed(2)} — ${selectedPlatform}`);
+          startAutoLog();
+        } else {
+          setVoiceStatus(`Couldn't find an amount in: "${transcript}"`);
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          setVoiceStatus('Mic blocked. Tap lock/tune icon in Chrome → Permissions → Microphone → Allow.');
+        } else if (event.error === 'no-speech') {
+          setVoiceStatus('No speech heard. Tap mic and try again.');
+        } else if (event.error === 'aborted') {
+          setVoiceStatus('Voice session reset.');
+        } else {
+          setVoiceStatus(`Voice error: ${event.error}`);
+        }
+      };
+
+      rec.onend = () => {
+        clearListeningUI();
+      };
+
+      return rec;
+    }
+
+    // Detects spoken platform names inside the phrase
+    function detectPlatform(text) {
+      const t = text.toLowerCase();
+      if (/\b(door\s*dash|doordash|dash|dd)\b/.test(t)) return 'DoorDash';
+      if (/\b(uber\s*eats|ubereats|uber)\b/.test(t)) return 'Uber';
+      if (/\b(favor|faver)\b/.test(t)) return 'Favor';
+      if (/\b(walmart\s*spark|spark)\b/.test(t)) return 'Spark';
+      return null;
+    }
+
+    // Parses spoken amounts like "12.50", "12 dollars and 50 cents", "12 50"
+    function parseSpokenAmount(text) {
+      const cleaned = text.toLowerCase().replace(/[$,]/g, '').trim();
+
+      const dec = cleaned.match(/(\d+\.\d{1,2})/);
+      if (dec) return parseFloat(dec[1]);
+
+      const dollarsCents = cleaned.match(/(\d+)\s*(?:dollars?|bucks?|and|\s)\s*(\d{1,2})\b/);
+      if (dollarsCents && parseInt(dollarsCents[2], 10) < 100) {
+        return parseFloat(`${dollarsCents[1]}.${dollarsCents[2].padStart(2, '0')}`);
+      }
+
+      const whole = cleaned.match(/(\d+)/);
+      return whole ? parseFloat(whole[1]) : null;
+    }
+
+    function toggleVoiceEntry(targetId, mode = 'amount') {
+    function toggleVoiceEntry(targetId) {
+      if (!SpeechRecognition) {
+        setVoiceStatus('Voice entry not supported in this browser. Open in Google Chrome on Android.');
+        return;
+      }
+
+      if (isListening && activeTargetId === targetId) {
+        try {
+          if (recognition) recognition.abort();
+        } catch (e) {}
+        clearListeningUI();
+        setVoiceStatus('Stopped.');
+        return;
+      }
+
+      activeTargetId = targetId;
+
+      try {
+        if (recognition) recognition.abort();
+        clearListeningUI();
+        setVoiceStatus('Starting mic...');
+        setTimeout(() => {
+          try {
+            recognition = initRecognition();
+            recognition.start();
+          } catch (err) {
+            setVoiceStatus(`Mic start error: ${err.message}`);
+          }
+        }, 150);
+      } catch (e) {
+        setVoiceStatus(`Error: ${e.message}`);
+      }
+    }
+
+    // Initial render & timer loop
+    render();
+    timerInterval = setInterval(updateTimer, 1000);
   </script>
 </body>
 </html>
+```
