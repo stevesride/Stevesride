@@ -736,6 +736,22 @@
     }
   }
 
+  // Read ?amt= from MacroDroid shortcut and trigger 8s auto-log
+  const urlAmt = new URLSearchParams(window.location.search).get('amt');
+  if (urlAmt) {
+    const detectedPlatform = detectPlatform(urlAmt);
+    if (detectedPlatform) selectPlatform(detectedPlatform);
+    const parsed = parseSpokenAmount(urlAmt);
+    if (parsed !== null) {
+      document.getElementById('tripAmount').value = parsed.toFixed(2);
+      startAutoLog();
+      setVoiceStatus(`Heard: "$${parsed.toFixed(2)}" — ${selectedPlatform}`);
+    } else {
+      setVoiceStatus(`Shortcut received: "${urlAmt}" (no dollar amount found)`);
+    }
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
   render();
   timerInterval = setInterval(updateTimer, 1000);
 </script>
