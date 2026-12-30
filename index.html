@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,8 +13,8 @@
             --brand: #276ef1; --dark: #050505; --light: #f6f6f6; 
             --gray: #e2e2e2; --error: #e63946; --success: #2ecc71; --venmo: #3d95ce;
         }
-        body { font-family: -apple-system, sans-serif; background: var(--light); display: flex; justify-content: center; padding: 20px; color: #333; }
-        .card { background: white; width: 100%; max-width: 440px; padding: 30px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); position: relative; }
+        body { font-family: -apple-system, sans-serif; background: var(--light); display: flex; justify-content: center; padding: 20px; color: #333; margin: 0; }
+        .card { background: white; width: 100%; max-width: 440px; padding: 30px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); position: relative; box-sizing: border-box; }
         
         .area-banner { background: #fff4f4; border: 1px solid #ffcccc; padding: 12px; border-radius: 12px; margin-bottom: 20px; text-align: center; }
         .area-banner h4 { margin: 0 0 5px 0; color: var(--error); font-size: 0.9rem; }
@@ -33,7 +32,7 @@
         @keyframes pulse { 0% { transform: scale(0.9); opacity: 0.7; } 70% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(0.9); opacity: 0.7; } }
 
         #admin-panel { display: none; background: #333; color: white; padding: 15px; border-radius: 15px; margin-bottom: 20px; text-align: center; border: 2px solid var(--brand); }
-        .admin-btn { padding: 10px 15px; margin: 5px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 0.8rem; }
+        .admin-btn { padding: 10px 15px; margin: 5px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 0.8rem; color: white; }
 
         label { display: block; font-size: 0.7rem; font-weight: 700; margin-bottom: 4px; color: var(--brand); text-transform: uppercase; letter-spacing: 0.5px; }
         input, textarea { width: 100%; padding: 12px 15px; border: 1px solid var(--gray); border-radius: 12px; box-sizing: border-box; font-size: 1rem; margin-bottom: 12px; background: #fafafa; font-family: inherit; }
@@ -41,11 +40,10 @@
         .estimate-box { background: var(--dark); color: white; padding: 20px; border-radius: 18px; margin: 20px 0; text-align: center; display: flex; justify-content: space-between; align-items: center; }
         .price { font-size: 1.8rem; font-weight: 700; }
         
-        .btn { width: 100%; border: none; padding: 18px; border-radius: 15px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: 0.2s; text-align: center; display: block; text-decoration: none; }
+        .btn { width: 100%; border: none; padding: 18px; border-radius: 15px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: 0.2s; text-align: center; display: block; text-decoration: none; box-sizing: border-box; }
         .btn-primary { background: var(--brand); color: white; }
         .btn-primary:disabled { background: #ccc; cursor: not-allowed; color: #888; }
         
-        /* Payment Grid */
         .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
         .pay-opt { border: 1px solid var(--gray); padding: 12px; border-radius: 12px; cursor: pointer; font-weight: bold; text-align: center; font-size: 0.85rem; background: white; transition: 0.2s; display: flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
         .pay-opt.active { border-color: var(--brand); background: #f0f5ff; box-shadow: 0 0 0 1px var(--brand); }
@@ -69,7 +67,7 @@
 
     <div class="area-banner">
         <h4>10-Mile Boundary</h4>
-        <p>Service available within 10 miles radius of porter.</p>
+        <p>Service available within 10 miles radius of Porter.</p>
     </div>
 
     <div id="status-bar" class="status-container" ondblclick="toggleAdmin()">
@@ -118,7 +116,7 @@
         <div id="copy-toast">Info Copied!</div>
         <div class="payment-grid">
             <div id="opt-cash" class="pay-opt active" onclick="selectPay('Cash')">💵 Cash</div>
-            <a id="pay-link" href="#" target="_blank" class="pay-opt venmo-btn" onclick="selectPay('Venmo')">📱 Venmo</a>
+            <a id="opt-venmo" href="#" target="_blank" class="pay-opt venmo-btn" onclick="selectPay('Venmo')">📱 Venmo</a>
             <div id="opt-zelle" class="pay-opt" style="color:#6d1ed4; border-color:#6d1ed4;" onclick="copyPay('Zelle', '3467311092')">💜 Zelle</div>
             <div id="opt-chime" class="pay-opt" style="color:#24cf5f; border-color:#24cf5f;" onclick="copyPay('Chime', '$SteveYourHandle')">🟢 Chime</div>
         </div>
@@ -143,28 +141,57 @@
 </div>
 
 <script>
-    const DB_URL = "https://steveride-ea21c-default-rtdb.firebaseio.com/status.json";
-    const STEVE_PHONE = "3467311092";
+    const DB_BASE = "https://steveride-ea21c-default-rtdb.firebaseio.com";
+    const STATUS_URL = `${DB_BASE}/status.json`;
+    const RIDES_URL = `${DB_BASE}/rides.json`;
     const STEVE_VENMO = "Steve-YourUsername"; // <-- UPDATE THIS
     const STEVE_LAT = 30.1340, STEVE_LON = -95.2345; 
     const RATE = 1.64, MIN_FARE = 5.00, MAX_RADIUS = 10.5;
 
-    let calcTimer, curMiles = 0, curFare = 0.00, globalBusy = false;
+    let calcTimer, curMiles = 0, curFare = 0.00, routeValid = false;
+    let driverAvailable = false;
     let pickupCoords = null, dropCoords = null, map = null;
+
+    function syncMainButton() {
+        document.getElementById('main-btn').disabled = !(driverAvailable && routeValid);
+    }
 
     // -- ADMIN & STATUS --
     async function checkStatus() {
         try {
-            const r = await fetch(DB_URL); const data = await r.json();
-            globalBusy = (data === 'busy'); const hr = new Date().getHours();
-            const dot = document.getElementById('status-dot'), txt = document.getElementById('status-text'), btn = document.getElementById('main-btn');
-            if (globalBusy) { dot.className="dot busy"; txt.innerText="Steve is Busy"; btn.disabled=true; }
-            else if (hr >= 11 && hr < 24) { dot.className="dot online"; txt.innerText="Steve is Online"; }
-            else { dot.className="dot offline"; txt.innerText="Steve is Offline (Business Hours 11am-8pm)"; btn.disabled=true; }
+            const r = await fetch(STATUS_URL);
+            const data = await r.json();
+            const isBusy = (data === 'busy');
+            const hr = new Date().getHours();
+            const dot = document.getElementById('status-dot');
+            const txt = document.getElementById('status-text');
+
+            if (isBusy) {
+                dot.className = "dot busy";
+                txt.innerText = "Steve is Busy";
+                driverAvailable = false;
+            } else if (hr >= 11 && hr < 20) {
+                dot.className = "dot online";
+                txt.innerText = "Steve is Online";
+                driverAvailable = true;
+            } else {
+                dot.className = "dot offline";
+                txt.innerText = "Steve is Offline (Hours 11am-8pm)";
+                driverAvailable = false;
+            }
+            syncMainButton();
         } catch (e) {}
     }
-    async function updateStatus(s) { await fetch(DB_URL, {method:'PUT', body:JSON.stringify(s)}); location.reload(); }
-    function toggleAdmin() { const p = document.getElementById('admin-panel'); p.style.display = (p.style.display==='block')?'none':'block'; }
+
+    async function updateStatus(s) {
+        await fetch(STATUS_URL, { method: 'PUT', body: JSON.stringify(s) });
+        location.reload();
+    }
+
+    function toggleAdmin() {
+        const p = document.getElementById('admin-panel');
+        p.style.display = (p.style.display === 'block') ? 'none' : 'block';
+    }
 
     // -- PAYMENT LOGIC --
     function selectPay(method) {
@@ -186,82 +213,159 @@
 
     // -- CALCULATION --
     function getDistance(la1, lo1) {
-        const R = 3958.8; const dLa = (la1-STEVE_LAT)*Math.PI/180; const dLo = (lo1-STEVE_LON)*Math.PI/180;
-        const a = Math.sin(dLa/2)**2 + Math.cos(STEVE_LAT*Math.PI/180)*Math.cos(la1*Math.PI/180)*Math.sin(dLo/2)**2;
-        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const R = 3958.8;
+        const dLa = (la1 - STEVE_LAT) * Math.PI / 180;
+        const dLo = (lo1 - STEVE_LON) * Math.PI / 180;
+        const a = Math.sin(dLa / 2) ** 2 + Math.cos(STEVE_LAT * Math.PI / 180) * Math.cos(la1 * Math.PI / 180) * Math.sin(dLo / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function debouncedCalc() { clearTimeout(calcTimer); calcTimer = setTimeout(calculateRide, 1200); }
+    function debouncedCalc() {
+        clearTimeout(calcTimer);
+        calcTimer = setTimeout(calculateRide, 1200);
+    }
 
     async function calculateRide() {
-        const pS = document.getElementById('p_street').value, pC = document.getElementById('p_city').value;
-        const dS = document.getElementById('d_street').value, dC = document.getElementById('d_city').value;
-        if (pS.length < 5 || dS.length < 5) return;
+        const pS = document.getElementById('p_street').value.trim();
+        const pC = document.getElementById('p_city').value.trim();
+        const pZ = document.getElementById('p_zip').value.trim();
+        const dS = document.getElementById('d_street').value.trim();
+        const dC = document.getElementById('d_city').value.trim();
+        const dZ = document.getElementById('d_zip').value.trim();
+
+        if (pS.length < 5 || dS.length < 5) {
+            routeValid = false;
+            syncMainButton();
+            return;
+        }
+
+        const pQuery = `${pS} ${pC} TX ${pZ}`.trim();
+        const dQuery = `${dS} ${dC} TX ${dZ}`.trim();
+
         try {
             const [pRes, dRes] = await Promise.all([
-                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(pS+' '+pC)}`).then(r=>r.json()),
-                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(dS+' '+dC)}`).then(r=>r.json())
+                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(pQuery)}`).then(r => r.json()),
+                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(dQuery)}`).then(r => r.json())
             ]);
             if (pRes[0] && dRes[0]) {
-                pickupCoords = pRes[0]; dropCoords = dRes[0];
+                pickupCoords = pRes[0];
+                dropCoords = dRes[0];
                 const pDist = getDistance(parseFloat(pRes[0].lat), parseFloat(pRes[0].lon));
                 const dDist = getDistance(parseFloat(dRes[0].lat), parseFloat(dRes[0].lon));
                 document.getElementById('p-radius-error').style.display = (pDist > MAX_RADIUS) ? 'block' : 'none';
                 document.getElementById('d-radius-error').style.display = (dDist > MAX_RADIUS) ? 'block' : 'none';
+
                 if (pDist <= MAX_RADIUS && dDist <= MAX_RADIUS) {
-                    const route = await fetch(`https://router.project-osrm.org/route/v1/driving/${pRes[0].lon},${pRes[0].lat};${dRes[0].lon},${dRes[0].lat}`).then(r=>r.json());
+                    const route = await fetch(`https://router.project-osrm.org/route/v1/driving/${pRes[0].lon},${pRes[0].lat};${dRes[0].lon},${dRes[0].lat}`).then(r => r.json());
                     curMiles = (route.routes[0].distance * 0.000621371).toFixed(1);
                     curFare = Math.max(MIN_FARE, curMiles * RATE).toFixed(2);
                     document.getElementById('mile-display').innerText = curMiles + " mi";
                     document.getElementById('price-display').innerText = "$" + curFare;
-                    if(!globalBusy) document.getElementById('main-btn').disabled = false;
+                    routeValid = true;
+                } else {
+                    routeValid = false;
                 }
+                syncMainButton();
             }
         } catch (e) {}
     }
 
     // -- FLOW --
     function goToReview() {
-        const name = document.getElementById('p_name').value;
-        if(!name || !document.getElementById('p_phone').value) return alert("Missing Name/Phone");
+        const name = document.getElementById('p_name').value.trim();
+        const phone = document.getElementById('p_phone').value.trim();
+        if (!name || !phone) return alert("Missing Name/Phone");
+
         document.getElementById('step-1').classList.add('hidden');
         document.getElementById('step-2').classList.remove('hidden');
 
-        if (!map) { map = L.map('map-box'); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map); }
-        map.eachLayer(l => { if(l instanceof L.Marker || l instanceof L.Polyline) map.removeLayer(l); });
-        const pL = [parseFloat(pickupCoords.lat), parseFloat(pickupCoords.lon)], dL = [parseFloat(dropCoords.lat), parseFloat(dropCoords.lon)];
+        if (!map) {
+            map = L.map('map-box');
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        }
+        setTimeout(() => map.invalidateSize(), 100);
+        map.eachLayer(l => { if (l instanceof L.Marker || l instanceof L.Polyline) map.removeLayer(l); });
+
+        const pL = [parseFloat(pickupCoords.lat), parseFloat(pickupCoords.lon)];
+        const dL = [parseFloat(dropCoords.lat), parseFloat(dropCoords.lon)];
         fetch(`https://router.project-osrm.org/route/v1/driving/${pL[1]},${pL[0]};${dL[1]},${dL[0]}?overview=full&geometries=geojson`)
         .then(r => r.json()).then(data => {
-            const line = L.polyline(data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), {color: '#276ef1', weight: 5}).addTo(map);
-            L.marker(pL).addTo(map); L.marker(dL).addTo(map);
-            map.fitBounds(line.getBounds(), {padding:[20,20]});
+            const line = L.polyline(data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), { color: '#276ef1', weight: 5 }).addTo(map);
+            L.marker(pL).addTo(map);
+            L.marker(dL).addTo(map);
+            map.fitBounds(line.getBounds(), { padding: [20, 20] });
         });
+
+        const fullPickup = [document.getElementById('p_street').value, document.getElementById('p_city').value, document.getElementById('p_zip').value].filter(Boolean).join(', ');
+        const fullDrop = [document.getElementById('d_street').value, document.getElementById('d_city').value, document.getElementById('d_zip').value].filter(Boolean).join(', ');
 
         document.getElementById('rev-name').innerText = name;
         document.getElementById('rev-fare').innerText = "$" + curFare;
-        document.getElementById('pay-link').href = `https://venmo.com/${STEVE_VENMO}?selection=pay&amount=${curFare}&note=Ride%20for%20${encodeURIComponent(name)}`;
+        document.getElementById('opt-venmo').href = `https://venmo.com/${STEVE_VENMO}?selection=pay&amount=${curFare}&note=Ride%20for%20${encodeURIComponent(name)}`;
 
         document.getElementById('hide-name').value = name;
-        document.getElementById('hide-phone').value = "sms:+1" + document.getElementById('p_phone').value.replace(/\D/g,'');
-        document.getElementById('hide-pickup').value = document.getElementById('p_street').value;
-        document.getElementById('hide-dropoff').value = document.getElementById('d_street').value;
+        document.getElementById('hide-phone').value = "sms:+1" + phone.replace(/\D/g, '');
+        document.getElementById('hide-pickup').value = fullPickup;
+        document.getElementById('hide-dropoff').value = fullDrop;
         document.getElementById('hide-price').value = "$" + curFare;
     }
 
-    function goBack() { document.getElementById('step-2').classList.add('hidden'); document.getElementById('step-1').classList.remove('hidden'); }
+    function goBack() {
+        document.getElementById('step-2').classList.add('hidden');
+        document.getElementById('step-1').classList.remove('hidden');
+    }
 
-    document.getElementById('rideForm').addEventListener('submit', function(e) {
+    document.getElementById('rideForm').addEventListener('submit', async function(e) {
         e.preventDefault();
-        const b = document.getElementById('submit-btn'); b.disabled = true; b.innerText = "Sending...";
-        fetch(e.target.action, { method: 'POST', body: new FormData(e.target), headers: { 'Accept': 'application/json' } })
-        .then(() => {
+        const b = document.getElementById('submit-btn');
+        b.disabled = true;
+        b.innerText = "Sending...";
+
+        const ridePayload = {
+            name: document.getElementById('hide-name').value,
+            phone: document.getElementById('p_phone').value.replace(/\D/g, ''),
+            pickup: document.getElementById('hide-pickup').value,
+            dropoff: document.getElementById('hide-dropoff').value,
+            miles: curMiles,
+            fare: curFare,
+            payment: document.getElementById('hide-pay').value,
+            status: "new",
+            timestamp: Date.now()
+        };
+
+        try {
+            const [fbRes, fsRes] = await Promise.all([
+                fetch(RIDES_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(ridePayload)
+                }),
+                fetch(e.target.action, {
+                    method: 'POST',
+                    body: new FormData(e.target),
+                    headers: { 'Accept': 'application/json' }
+                })
+            ]);
+
+            if (!fbRes.ok && !fsRes.ok) throw new Error("Request failed");
+
             document.getElementById('step-2').classList.add('hidden');
             document.getElementById('pending-screen').classList.remove('hidden');
-            let s = 120; setInterval(() => { s--; document.getElementById('timer').innerText = s; if(s<=0) location.reload(); }, 1000);
-        });
+            let s = 120;
+            setInterval(() => {
+                s--;
+                document.getElementById('timer').innerText = s;
+                if (s <= 0) location.reload();
+            }, 1000);
+        } catch (err) {
+            alert("Could not send request. Please try again.");
+            b.disabled = false;
+            b.innerText = "Confirm & Request";
+        }
     });
 
-    setInterval(checkStatus, 15000); checkStatus();
+    setInterval(checkStatus, 15000);
+    checkStatus();
 </script>
 </body>
 </html>
