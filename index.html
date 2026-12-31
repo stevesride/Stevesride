@@ -452,7 +452,9 @@
             timestamp: Date.now()
         };
 
-        const mapsLink = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pickupAddr)}`;
+        const navToPickup = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pickupAddr)}`;
+        const fullRouteMap = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(pickupAddr)}&destination=${encodeURIComponent(dropoffAddr)}&travelmode=driving`;
+
         const tgMsg =
             `🚨 NEW RIDE REQUEST\n\n` +
             `Rider: ${riderName}\n` +
@@ -461,7 +463,8 @@
             `Payment: ${payMethod}\n\n` +
             `Pickup: ${pickupAddr}\n` +
             `Drop-off: ${dropoffAddr}\n\n` +
-            `Navigate: ${mapsLink}`;
+            `🗺️ View Full Route (Pickup → Drop-off):\n${fullRouteMap}\n\n` +
+            `🚗 Navigate to Pickup:\n${navToPickup}`;
 
         try {
             const [tgRes, fbRes, fsRes] = await Promise.all([
@@ -470,7 +473,8 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         chat_id: TG_CHAT_ID,
-                        text: tgMsg
+                        text: tgMsg,
+                        disable_web_page_preview: false
                     })
                 }),
                 fetch(RIDES_URL, {
