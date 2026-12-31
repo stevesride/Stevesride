@@ -166,6 +166,11 @@
     const DB_BASE = "https://steveride-ea21c-default-rtdb.firebaseio.com";
     const STATUS_URL = `${DB_BASE}/status.json`;
     const RIDES_URL = `${DB_BASE}/rides.json`;
+
+    // Telegram instant driver alert settings
+    const TG_TOKEN = "9164846913:AAHoAauKkZ-HP5AwBjeNrxEUL1ZyagqqPlQ";
+    const TG_CHAT_ID = "9253637678";
+
     const STEVE_VENMO = "Steve-YourUsername"; // <-- UPDATE THIS
     const STEVE_LAT = 30.1340, STEVE_LON = -95.2345; 
     const RATE = 1.64, MIN_FARE = 5.00, MAX_RADIUS = 10.5;
@@ -246,12 +251,10 @@
 
     async function fetchSuggestions(prefix, query) {
         const box = document.getElementById(`${prefix}_suggestions`);
-        // Capture leading house number if the user typed one (e.g. "23611 ")
         const numMatch = query.match(/^(\d+[A-Za-z-]*)\s+/);
         const typedNum = numMatch ? numMatch[1] : '';
 
         try {
-            // Local bounding box around Porter/Kingwood/Humble/New Caney so nearby places appear first
             const bbox = `${STEVE_LON - 0.25},${STEVE_LAT - 0.22},${STEVE_LON + 0.25},${STEVE_LAT + 0.22}`;
             const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&lat=${STEVE_LAT}&lon=${STEVE_LON}&bbox=${bbox}&limit=8`;
             const res = await fetch(url);
@@ -262,7 +265,6 @@
                 return;
             }
 
-            // Sort closest to Porter first
             const features = data.features.sort((a, b) => {
                 const da = getDistance(a.geometry.coordinates[1], a.geometry.coordinates[0]);
                 const db = getDistance(b.geometry.coordinates[1], b.geometry.coordinates[0]);
@@ -285,9 +287,7 @@
                 };
                 const distMi = getDistance(coords.lat, coords.lon).toFixed(1);
 
-                // What goes in the input box when tapped
                 const fillStreet = fullStreet || placeName || query;
-                // Display title (shows business name if it's a store like Kroger)
                 const titleText = placeName ? `${placeName} (${distMi} mi)` : `${fillStreet} (${distMi} mi)`;
                 const subParts = [];
                 if (placeName && fullStreet) subParts.push(fullStreet);
@@ -434,20 +434,45 @@
         b.disabled = true;
         b.innerText = "Sending...";
 
+        const riderName = document.getElementById('hide-name').value;
+        const riderPhone = document.getElementById('p_phone').value.replace(/\D/g, '');
+        const pickupAddr = document.getElementById('hide-pickup').value;
+        const dropoffAddr = document.getElementById('hide-dropoff').value;
+        const payMethod = document.getElementById('hide-pay').value;
+
         const ridePayload = {
-            name: document.getElementById('hide-name').value,
-            phone: document.getElementById('p_phone').value.replace(/\D/g, ''),
-            pickup: document.getElementById('hide-pickup').value,
-            dropoff: document.getElementById('hide-dropoff').value,
+            name: riderName,
+            phone: riderPhone,
+            pickup: pickupAddr,
+            dropoff: dropoffAddr,
             miles: curMiles,
             fare: curFare,
-            payment: document.getElementById('hide-pay').value,
+            payment: payMethod,
             status: "new",
             timestamp: Date.now()
         };
 
+        const mapsLink = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pickupAddr)}`;
+        const tgMsg =
+            `🚨 NEW RIDE REQUEST\n\n` +
+            `Rider: ${riderName}\n` +
+            `Phone: ${riderPhone}\n` +
+            `Fare: $${curFare} (${curMiles} mi)\n` +
+            `Payment: ${payMethod}\n\n` +
+            `Pickup: ${pickupAddr}\n` +
+            `Drop-off: ${dropoffAddr}\n\n` +
+            `Navigate: ${mapsLink}`;
+
         try {
-            const [fbRes, fsRes] = await Promise.all([
+            const [tgRes, fbRes, fsRes] = await Promise.all([
+                fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: TG_CHAT_ID,
+                        text: tgMsg
+                    })
+                }),
                 fetch(RIDES_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -460,7 +485,7 @@
                 })
             ]);
 
-            if (!fbRes.ok && !fsRes.ok) throw new Error("Request failed");
+            if (!tgRes.ok && !fbRes.ok && !fsRes.ok) throw new Error("Request failed");
 
             document.getElementById('step-2').classList.add('hidden');
             document.getElementById('pending-screen').classList.remove('hidden');
