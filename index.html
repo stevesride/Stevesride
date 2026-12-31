@@ -42,7 +42,7 @@
         .suggestions {
             position: absolute; top: 46px; left: 0; right: 0; z-index: 999;
             background: #fff; border: 1px solid var(--gray); border-radius: 12px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.12); max-height: 200px; overflow-y: auto;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12); max-height: 220px; overflow-y: auto;
             display: none;
         }
         .suggestion-item {
@@ -51,7 +51,7 @@
         }
         .suggestion-item:last-child { border-bottom: none; }
         .suggestion-item:hover, .suggestion-item:active { background: #f0f5ff; }
-        .suggestion-sub { display: block; font-size: 0.75rem; color: #777; }
+        .suggestion-sub { display: block; font-size: 0.75rem; color: #666; margin-top: 2px; }
 
         .estimate-box { background: var(--dark); color: white; padding: 20px; border-radius: 18px; margin: 20px 0; text-align: center; display: flex; justify-content: space-between; align-items: center; }
         .price { font-size: 1.8rem; font-weight: 700; }
@@ -99,7 +99,7 @@
         <label style="margin-top:10px;">Pickup</label>
         <div id="p-radius-error" class="error-msg">❌ Outside 10-mile service area.</div>
         <div class="autocomplete-wrap">
-            <input type="text" id="p_street" placeholder="Street Address" autocomplete="off" oninput="onStreetInput('p')">
+            <input type="text" id="p_street" placeholder="Street Address or Place (e.g. Kroger)" autocomplete="off" oninput="onStreetInput('p')">
             <div id="p_suggestions" class="suggestions"></div>
         </div>
         <div class="row" style="display:flex; gap:10px;">
@@ -110,7 +110,7 @@
         <label style="margin-top:10px;">Drop-off</label>
         <div id="d-radius-error" class="error-msg">❌ Outside 10-mile service area.</div>
         <div class="autocomplete-wrap">
-            <input type="text" id="d_street" placeholder="Street Address" autocomplete="off" oninput="onStreetInput('d')">
+            <input type="text" id="d_street" placeholder="Street Address or Place (e.g. Kroger)" autocomplete="off" oninput="onStreetInput('d')">
             <div id="d_suggestions" class="suggestions"></div>
         </div>
         <div class="row" style="display:flex; gap:10px;">
@@ -228,7 +228,7 @@
         });
     }
 
-    // -- ADDRESS AUTOCOMPLETE (Photon API biased to Porter, TX) --
+    // -- ADDRESS & PLACE AUTOCOMPLETE (preserves house number + finds nearby stores) --
     function onStreetInput(prefix) {
         if (prefix === 'p') pickupCoords = null;
         if (prefix === 'd') dropCoords = null;
@@ -246,18 +246,36 @@
 
     async function fetchSuggestions(prefix, query) {
         const box = document.getElementById(`${prefix}_suggestions`);
+        // Capture leading house number if the user typed one (e.g. "23611 ")
+        const numMatch = query.match(/^(\d+[A-Za-z-]*)\s+/);
+        const typedNum = numMatch ? numMatch[1] : '';
+
         try {
-            const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&lat=${STEVE_LAT}&lon=${STEVE_LON}&limit=5`;
+            // Local bounding box around Porter/Kingwood/Humble/New Caney so nearby places appear first
+            const bbox = `${STEVE_LON - 0.25},${STEVE_LAT - 0.22},${STEVE_LON + 0.25},${STEVE_LAT + 0.22}`;
+            const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&lat=${STEVE_LAT}&lon=${STEVE_LON}&bbox=${bbox}&limit=8`;
             const res = await fetch(url);
             const data = await res.json();
+
             if (!data.features || data.features.length === 0) {
                 box.style.display = 'none';
                 return;
             }
+
+            // Sort closest to Porter first
+            const features = data.features.sort((a, b) => {
+                const da = getDistance(a.geometry.coordinates[1], a.geometry.coordinates[0]);
+                const db = getDistance(b.geometry.coordinates[1], b.geometry.coordinates[0]);
+                return da - db;
+            });
+
             box.innerHTML = '';
-            data.features.forEach(feat => {
+            features.forEach(feat => {
                 const props = feat.properties || {};
-                const street = [props.housenumber, props.street].filter(Boolean).join(' ') || props.name || '';
+                const houseNum = props.housenumber || typedNum || '';
+                const streetName = props.street || '';
+                const fullStreet = [houseNum, streetName].filter(Boolean).join(' ');
+                const placeName = props.name && props.name !== streetName ? props.name : '';
                 const city = props.city || props.town || props.village || '';
                 const state = props.state || '';
                 const zip = props.postcode || '';
@@ -265,13 +283,22 @@
                     lat: feat.geometry.coordinates[1],
                     lon: feat.geometry.coordinates[0]
                 };
+                const distMi = getDistance(coords.lat, coords.lon).toFixed(1);
+
+                // What goes in the input box when tapped
+                const fillStreet = fullStreet || placeName || query;
+                // Display title (shows business name if it's a store like Kroger)
+                const titleText = placeName ? `${placeName} (${distMi} mi)` : `${fillStreet} (${distMi} mi)`;
+                const subParts = [];
+                if (placeName && fullStreet) subParts.push(fullStreet);
+                const csz = [city, state, zip].filter(Boolean).join(', ');
+                if (csz) subParts.push(csz);
 
                 const item = document.createElement('div');
                 item.className = 'suggestion-item';
-                const subText = [city, state, zip].filter(Boolean).join(', ');
-                item.innerHTML = `<b>${street || props.name || query}</b><span class="suggestion-sub">${subText}</span>`;
+                item.innerHTML = `<b>${titleText}</b><span class="suggestion-sub">${subParts.join(' • ')}</span>`;
                 item.onclick = () => {
-                    document.getElementById(`${prefix}_street`).value = street || props.name || '';
+                    document.getElementById(`${prefix}_street`).value = placeName && fullStreet ? `${placeName}, ${fullStreet}` : fillStreet;
                     document.getElementById(`${prefix}_city`).value = city;
                     document.getElementById(`${prefix}_zip`).value = zip;
                     if (prefix === 'p') pickupCoords = coords;
