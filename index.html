@@ -37,6 +37,22 @@
         label { display: block; font-size: 0.7rem; font-weight: 700; margin-bottom: 4px; color: var(--brand); text-transform: uppercase; letter-spacing: 0.5px; }
         input, textarea { width: 100%; padding: 12px 15px; border: 1px solid var(--gray); border-radius: 12px; box-sizing: border-box; font-size: 1rem; margin-bottom: 12px; background: #fafafa; font-family: inherit; }
         
+        /* Autocomplete dropdown */
+        .autocomplete-wrap { position: relative; }
+        .suggestions {
+            position: absolute; top: 46px; left: 0; right: 0; z-index: 999;
+            background: #fff; border: 1px solid var(--gray); border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12); max-height: 200px; overflow-y: auto;
+            display: none;
+        }
+        .suggestion-item {
+            padding: 10px 14px; font-size: 0.9rem; cursor: pointer;
+            border-bottom: 1px solid #f0f0f0; line-height: 1.3;
+        }
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover, .suggestion-item:active { background: #f0f5ff; }
+        .suggestion-sub { display: block; font-size: 0.75rem; color: #777; }
+
         .estimate-box { background: var(--dark); color: white; padding: 20px; border-radius: 18px; margin: 20px 0; text-align: center; display: flex; justify-content: space-between; align-items: center; }
         .price { font-size: 1.8rem; font-weight: 700; }
         
@@ -82,7 +98,10 @@
 
         <label style="margin-top:10px;">Pickup</label>
         <div id="p-radius-error" class="error-msg">❌ Outside 10-mile service area.</div>
-        <input type="text" id="p_street" placeholder="Street Address" oninput="debouncedCalc()">
+        <div class="autocomplete-wrap">
+            <input type="text" id="p_street" placeholder="Street Address" autocomplete="off" oninput="onStreetInput('p')">
+            <div id="p_suggestions" class="suggestions"></div>
+        </div>
         <div class="row" style="display:flex; gap:10px;">
             <input type="text" id="p_city" style="flex:2" placeholder="City" oninput="debouncedCalc()">
             <input type="text" id="p_zip" style="flex:1" placeholder="Zip" oninput="debouncedCalc()">
@@ -90,7 +109,10 @@
 
         <label style="margin-top:10px;">Drop-off</label>
         <div id="d-radius-error" class="error-msg">❌ Outside 10-mile service area.</div>
-        <input type="text" id="d_street" placeholder="Street Address" oninput="debouncedCalc()">
+        <div class="autocomplete-wrap">
+            <input type="text" id="d_street" placeholder="Street Address" autocomplete="off" oninput="onStreetInput('d')">
+            <div id="d_suggestions" class="suggestions"></div>
+        </div>
         <div class="row" style="display:flex; gap:10px;">
             <input type="text" id="d_city" style="flex:2" placeholder="City" oninput="debouncedCalc()">
             <input type="text" id="d_zip" style="flex:1" placeholder="Zip" oninput="debouncedCalc()">
@@ -148,7 +170,7 @@
     const STEVE_LAT = 30.1340, STEVE_LON = -95.2345; 
     const RATE = 1.64, MIN_FARE = 5.00, MAX_RADIUS = 10.5;
 
-    let calcTimer, curMiles = 0, curFare = 0.00, routeValid = false;
+    let calcTimer, suggestTimer, curMiles = 0, curFare = 0.00, routeValid = false;
     let driverAvailable = true;
     let pickupCoords = null, dropCoords = null, map = null;
 
@@ -206,6 +228,72 @@
         });
     }
 
+    // -- ADDRESS AUTOCOMPLETE (Photon API biased to Porter, TX) --
+    function onStreetInput(prefix) {
+        if (prefix === 'p') pickupCoords = null;
+        if (prefix === 'd') dropCoords = null;
+        clearTimeout(suggestTimer);
+        const val = document.getElementById(`${prefix}_street`).value.trim();
+        const box = document.getElementById(`${prefix}_suggestions`);
+        if (val.length < 3) {
+            box.style.display = 'none';
+            debouncedCalc();
+            return;
+        }
+        suggestTimer = setTimeout(() => fetchSuggestions(prefix, val), 300);
+        debouncedCalc();
+    }
+
+    async function fetchSuggestions(prefix, query) {
+        const box = document.getElementById(`${prefix}_suggestions`);
+        try {
+            const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&lat=${STEVE_LAT}&lon=${STEVE_LON}&limit=5`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (!data.features || data.features.length === 0) {
+                box.style.display = 'none';
+                return;
+            }
+            box.innerHTML = '';
+            data.features.forEach(feat => {
+                const props = feat.properties || {};
+                const street = [props.housenumber, props.street].filter(Boolean).join(' ') || props.name || '';
+                const city = props.city || props.town || props.village || '';
+                const state = props.state || '';
+                const zip = props.postcode || '';
+                const coords = {
+                    lat: feat.geometry.coordinates[1],
+                    lon: feat.geometry.coordinates[0]
+                };
+
+                const item = document.createElement('div');
+                item.className = 'suggestion-item';
+                const subText = [city, state, zip].filter(Boolean).join(', ');
+                item.innerHTML = `<b>${street || props.name || query}</b><span class="suggestion-sub">${subText}</span>`;
+                item.onclick = () => {
+                    document.getElementById(`${prefix}_street`).value = street || props.name || '';
+                    document.getElementById(`${prefix}_city`).value = city;
+                    document.getElementById(`${prefix}_zip`).value = zip;
+                    if (prefix === 'p') pickupCoords = coords;
+                    if (prefix === 'd') dropCoords = coords;
+                    box.style.display = 'none';
+                    calculateRide();
+                };
+                box.appendChild(item);
+            });
+            box.style.display = 'block';
+        } catch (e) {
+            box.style.display = 'none';
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.autocomplete-wrap')) {
+            document.getElementById('p_suggestions').style.display = 'none';
+            document.getElementById('d_suggestions').style.display = 'none';
+        }
+    });
+
     // -- CALCULATION --
     function getDistance(la1, lo1) {
         const R = 3958.8;
@@ -217,41 +305,44 @@
 
     function debouncedCalc() {
         clearTimeout(calcTimer);
-        calcTimer = setTimeout(calculateRide, 1200);
+        calcTimer = setTimeout(calculateRide, 900);
+    }
+
+    async function geocodeFallback(prefix) {
+        const s = document.getElementById(`${prefix}_street`).value.trim();
+        const c = document.getElementById(`${prefix}_city`).value.trim();
+        const z = document.getElementById(`${prefix}_zip`).value.trim();
+        if (s.length < 5) return null;
+        const q = `${s} ${c} TX ${z}`.trim();
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}`).then(r => r.json());
+        return res[0] ? { lat: parseFloat(res[0].lat), lon: parseFloat(res[0].lon) } : null;
     }
 
     async function calculateRide() {
         const pS = document.getElementById('p_street').value.trim();
-        const pC = document.getElementById('p_city').value.trim();
-        const pZ = document.getElementById('p_zip').value.trim();
         const dS = document.getElementById('d_street').value.trim();
-        const dC = document.getElementById('d_city').value.trim();
-        const dZ = document.getElementById('d_zip').value.trim();
-
-        if (pS.length < 5 || dS.length < 5) {
+        if (pS.length < 3 || dS.length < 3) {
             routeValid = false;
             syncMainButton();
             return;
         }
 
-        const pQuery = `${pS} ${pC} TX ${pZ}`.trim();
-        const dQuery = `${dS} ${dC} TX ${dZ}`.trim();
-
         try {
-            const [pRes, dRes] = await Promise.all([
-                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(pQuery)}`).then(r => r.json()),
-                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(dQuery)}`).then(r => r.json())
+            const [pLoc, dLoc] = await Promise.all([
+                pickupCoords ? Promise.resolve(pickupCoords) : geocodeFallback('p'),
+                dropCoords ? Promise.resolve(dropCoords) : geocodeFallback('d')
             ]);
-            if (pRes[0] && dRes[0]) {
-                pickupCoords = pRes[0];
-                dropCoords = dRes[0];
-                const pDist = getDistance(parseFloat(pRes[0].lat), parseFloat(pRes[0].lon));
-                const dDist = getDistance(parseFloat(dRes[0].lat), parseFloat(dRes[0].lon));
+
+            if (pLoc && dLoc) {
+                pickupCoords = pLoc;
+                dropCoords = dLoc;
+                const pDist = getDistance(parseFloat(pLoc.lat), parseFloat(pLoc.lon));
+                const dDist = getDistance(parseFloat(dLoc.lat), parseFloat(dLoc.lon));
                 document.getElementById('p-radius-error').style.display = (pDist > MAX_RADIUS) ? 'block' : 'none';
                 document.getElementById('d-radius-error').style.display = (dDist > MAX_RADIUS) ? 'block' : 'none';
 
                 if (pDist <= MAX_RADIUS && dDist <= MAX_RADIUS) {
-                    const route = await fetch(`https://router.project-osrm.org/route/v1/driving/${pRes[0].lon},${pRes[0].lat};${dRes[0].lon},${dRes[0].lat}`).then(r => r.json());
+                    const route = await fetch(`https://router.project-osrm.org/route/v1/driving/${pLoc.lon},${pLoc.lat};${dLoc.lon},${dLoc.lat}`).then(r => r.json());
                     curMiles = (route.routes[0].distance * 0.000621371).toFixed(1);
                     curFare = Math.max(MIN_FARE, curMiles * RATE).toFixed(2);
                     document.getElementById('mile-display').innerText = curMiles + " mi";
